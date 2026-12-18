@@ -244,7 +244,14 @@ describe("Feature routes", () => {
     await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(trigger);
   });
+  it('keeps platform-only pages away from tenant super admins',async()=>{
+    mount('/admin/storage');
+    await screen.findByText(new RegExp(tr('this_area_is_restricted_to_platform_admins')));
+    expect(screen.queryByLabelText('Secret Access Key')).toBeNull();
+    expect(calls).not.toContain('/api/admin/storage');
+  });
   it('renders cloud settings and tests the connection without losing the draft on language change',async()=>{
+    user={...admin,is_platform_admin:true};
     mount('/admin/storage');
     const input=await screen.findByLabelText('Secret Access Key');
     fireEvent.change(input,{target:{value:'draft-secret'}});
@@ -349,6 +356,7 @@ describe("Feature routes", () => {
     expect(calls.some(c => c.startsWith('/api/admin/'))).toBe(false);
   });
   it("renders tenant subscriptions and submits new workspace creation", async () => {
+    user = { ...admin, is_platform_admin: true };
     mount("/admin/tenants");
     await screen.findByRole("heading", { name: tr("tenants") });
     fireEvent.click(screen.getByRole("button", { name: tr("add_tenant") }));

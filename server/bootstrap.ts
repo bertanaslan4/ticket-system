@@ -131,11 +131,11 @@ export async function createApp(db: any, { frontend = false } = {}) {
           ? next()
           : vite.middlewares(req, res, next),
       );
-      const close = app.close.bind(app);
-      app.close = async () => {
-        await vite.close();
-        await close();
-      };
+      // Nest returns a proxied application, so overriding app.close is silently ignored and the
+      // Vite watchers would keep the process alive. Tie Vite's lifetime to the HTTP server instead.
+      app.getHttpServer().once("close", () => {
+        vite.close().catch(() => console.error("Vite dev server failed to close"));
+      });
     }
   }
   await app.init();
