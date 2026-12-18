@@ -271,6 +271,14 @@ CREATE TABLE IF NOT EXISTS auth_mail_outbox (
 );
 CREATE INDEX IF NOT EXISTS auth_mail_outbox_pending_idx ON auth_mail_outbox(status, next_attempt_at);
 
+-- Outbox rows are handed to a queue (Cloud Tasks, or inline in development) right after commit.
+-- dispatched_at records that hand-off so recovery only re-sends rows that never left the database.
+ALTER TABLE mail_outbox ADD COLUMN IF NOT EXISTS dispatched_at TIMESTAMPTZ;
+ALTER TABLE auth_mail_outbox ADD COLUMN IF NOT EXISTS dispatched_at TIMESTAMPTZ;
+ALTER TABLE auth_mail_outbox ADD COLUMN IF NOT EXISTS lock_token TEXT;
+CREATE INDEX IF NOT EXISTS mail_outbox_undispatched_idx ON mail_outbox(status, dispatched_at);
+CREATE INDEX IF NOT EXISTS auth_mail_outbox_undispatched_idx ON auth_mail_outbox(status, dispatched_at);
+
 -- Store webhook events are applied in timestamp order so a replayed old event cannot undo a newer one.
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS store_event_at TIMESTAMPTZ;
 
