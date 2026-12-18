@@ -1,6 +1,18 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from "@nestjs/common";
 import { DatabaseService } from "../database/database.service.js";
 import { createHmac, randomUUID } from "node:crypto";
+import {
+  cloudTasksConfig,
+  createDispatcher,
+  isOutboxJob,
+  MAX_ATTEMPTS,
+  OUTBOX_TABLES,
+  retryDelaySeconds,
+  type MailDispatcher,
+  type OutboxJob,
+  type OutboxTable,
+  type ProcessResult,
+} from "./mail-dispatcher.js";
 
 export function buildMailPayload(
   kind: string,
@@ -43,8 +55,8 @@ export function buildMailPayload(
 }
 @Injectable()
 export class MailService implements OnModuleInit, OnModuleDestroy {
-  private timer: ReturnType<typeof setInterval> | undefined;
-  private running: Promise<void> | undefined;
+  private dispatcherInstance: MailDispatcher | undefined;
+  private lastRecovery = 0;
   constructor(private readonly db: DatabaseService) {}
   enabled() {
     return (
@@ -55,33 +67,78 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
       !!process.env.MAIL_TEMPLATE_ASSIGNED
     );
   }
+  get dispatcher(): MailDispatcher {
+    this.dispatcherInstance ??= createDispatcher((job) => this.processOne(job));
+    return this.dispatcherInstance;
+  }
+  /** Tests and tools can swap the delivery path (e.g. to record dispatches). */
+  setDispatcher(dispatcher: MailDispatcher) {
+    this.dispatcherInstance?.close?.();
+    this.dispatcherInstance = dispatcher;
+  }
   onModuleInit() {
-    if (this.enabled()) {
-      this.timer = setInterval(() => this.tick(), 15000);
-      this.timer.unref();
-      this.tick();
-    }
+    // Fail fast on a half-configured Cloud Tasks setup instead of silently queueing mail forever.
+    if (process.env.MAIL_DISPATCH === "cloud-tasks") cloudTasksConfig();
+    // Rows committed while the previous instance was going down are handed off on start-up.
+    if (this.enabled()) this.recover().catch(() => console.error("Mail recovery failed"));
   }
   async onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
-    await this.running;
-  }
-  tick() {
-    if (!this.running)
-      this.running = this.processBatch()
-        .then(() => this.processAuthBatch())
-        .catch(() => {
-          console.error("Mail queue processing failed");
-        })
-        .finally(() => {
-          this.running = undefined;
-        });
-    return this.running;
+    this.dispatcherInstance?.close?.();
   }
   authTemplate(kind: string) {
     return kind === "password_reset"
       ? process.env.MAIL_TEMPLATE_PASSWORD_RESET
       : process.env.MAIL_TEMPLATE_VERIFY_EMAIL;
+  }
+  /**
+   * Hands the row to the dispatcher once the surrounding transaction has committed.
+   * Without a transaction hook (plain connection) the insert is already durable.
+   */
+  private scheduleDispatch(tx: any, job: OutboxJob) {
+    const run = () =>
+      this.dispatch(job).catch((error: any) =>
+        console.error(
+          `Mail dispatch failed for ${job.table}#${job.id}: ${error?.message || error}`,
+        ),
+      );
+    if (typeof tx?.afterCommit === "function") tx.afterCommit(run);
+    else setImmediate(run);
+  }
+  async dispatch(job: OutboxJob) {
+    if (!this.enabled()) return;
+    await this.dispatcher.dispatch(job);
+    await this.db.query(
+      `UPDATE ${job.table} SET dispatched_at=coalesce(dispatched_at,now()) WHERE id=$1`,
+      [job.id],
+    );
+    this.maybeRecover();
+  }
+  private maybeRecover() {
+    if (Date.now() - this.lastRecovery < 60_000) return;
+    this.recover().catch(() => console.error("Mail recovery failed"));
+  }
+  /**
+   * Event-driven safety net, run on start-up and at most once a minute when new mail is
+   * dispatched: rows that committed but were never handed off (process died, queue API error)
+   * get dispatched again. Dispatch is idempotent per row, so overlap is harmless. Rows older
+   * than a day are left alone: their links have expired and the news is stale.
+   */
+  async recover() {
+    this.lastRecovery = Date.now();
+    if (!this.enabled()) return 0;
+    let count = 0;
+    for (const table of OUTBOX_TABLES) {
+      const { rows } = await this.db.query(
+        `SELECT id FROM ${table} WHERE status='pending' AND dispatched_at IS NULL
+           AND created_at > now()-interval '24 hours' AND created_at < now()-interval '30 seconds'
+         ORDER BY id LIMIT 100`,
+      );
+      for (const row of rows) {
+        await this.dispatch({ table, id: row.id });
+        count++;
+      }
+    }
+    return count;
   }
   /**
    * Queues a verification / password-reset email. The raw link is only kept until the
@@ -112,8 +169,8 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
         expires_in: resetting ? "1 saat" : "24 saat",
       },
     };
-    await tx.query(
-      "INSERT INTO auth_mail_outbox(user_id,kind,payload,status,last_error) VALUES($1,$2,$3,$4,$5)",
+    const { rows } = await tx.query(
+      "INSERT INTO auth_mail_outbox(user_id,kind,payload,status,last_error) VALUES($1,$2,$3,$4,$5) RETURNING id",
       [
         user.id,
         kind,
@@ -122,53 +179,7 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
         demo ? "demo_address" : null,
       ],
     );
-  }
-  async processAuthBatch() {
-    if (!this.enabled()) return;
-    for (let i = 0; i < 10; i++) {
-      const job = await this.db.transaction(async (tx) => {
-        const row = (
-          await tx.query(
-            "SELECT * FROM auth_mail_outbox WHERE (status='pending' AND next_attempt_at<=now()) OR (status='sending' AND locked_at<now()-interval '5 minutes') ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED",
-          )
-        ).rows[0];
-        if (!row) return null;
-        await tx.query(
-          "UPDATE auth_mail_outbox SET status='sending',attempts=attempts+1,locked_at=now() WHERE id=$1",
-          [row.id],
-        );
-        return { ...row, attempts: row.attempts + 1 };
-      });
-      if (!job) return;
-      const template = this.authTemplate(job.kind);
-      if (!template) {
-        await this.db.query(
-          "UPDATE auth_mail_outbox SET status='skipped',last_error='template_not_configured' WHERE id=$1",
-          [job.id],
-        );
-        continue;
-      }
-      try {
-        await this.send({ ...job.payload, template }, `auth-${job.id}`);
-        await this.db.query(
-          "UPDATE auth_mail_outbox SET status='sent',sent_at=now(),last_error=NULL,payload=jsonb_set(payload,'{data,link}','\"[redacted]\"') WHERE id=$1",
-          [job.id],
-        );
-      } catch (error: any) {
-        const reason = /^HTTP_\d{3}$/.test(error.message)
-          ? error.message
-          : "delivery_failed";
-        await this.db.query(
-          "UPDATE auth_mail_outbox SET status=$2,last_error=$3,next_attempt_at=now()+($4 * interval '1 second') WHERE id=$1",
-          [
-            job.id,
-            job.attempts >= 5 ? "failed" : "pending",
-            reason,
-            Math.min(3600, 60 * 2 ** (job.attempts - 1)),
-          ],
-        );
-      }
-    }
+    if (!demo) this.scheduleDispatch(tx, { table: "auth_mail_outbox", id: rows[0].id });
   }
   async enqueue(
     tx: any,
@@ -187,8 +198,8 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
         r.email,
       );
       const payload = buildMailPayload(kind, r, mailTicket, resolution);
-      await tx.query(
-        "INSERT INTO mail_outbox(event_id,user_id,kind,payload,status,last_error) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_id,user_id,kind) DO NOTHING",
+      const { rows } = await tx.query(
+        "INSERT INTO mail_outbox(event_id,user_id,kind,payload,status,last_error) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_id,user_id,kind) DO NOTHING RETURNING id",
         [
           eventId,
           r.id,
@@ -198,6 +209,8 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
           demo ? "demo_address" : null,
         ],
       );
+      // ON CONFLICT returns no row: the notification was already queued earlier.
+      if (rows[0] && !demo) this.scheduleDispatch(tx, { table: "mail_outbox", id: rows[0].id });
     }
     await this.enqueuePush(
       tx,
@@ -275,65 +288,95 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
     await response.body?.cancel();
     if (!response.ok) throw Error("HTTP_" + response.status);
   }
-  async processBatch() {
-    if (!this.enabled()) return;
-    for (let i = 0; i < 10; i++) {
-      const token = randomUUID();
-      const job = await this.db.transaction(async (tx) => {
-        const row = (
-          await tx.query(
-            "SELECT * FROM mail_outbox WHERE (status='pending' AND next_attempt_at<=now()) OR (status='sending' AND locked_at<now()-interval '5 minutes') ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED",
-          )
-        ).rows[0];
-        if (!row) return null;
+  /**
+   * Delivers one outbox row. Safe to call concurrently and repeatedly: the row is claimed with
+   * FOR UPDATE SKIP LOCKED plus a lock token, and only pending (or abandoned 'sending') rows
+   * are picked up. 'retry' means the caller (Cloud Tasks or the inline timer) should try again.
+   */
+  async processOne(job: OutboxJob): Promise<ProcessResult> {
+    if (!this.enabled() || !isOutboxJob(job)) return "noop";
+    const { table, id } = job;
+    const token = randomUUID();
+    const row = await this.db.transaction(async (tx: any) => {
+      const found = (
         await tx.query(
-          "UPDATE mail_outbox SET status='sending',attempts=attempts+1,locked_at=now(),lock_token=$2 WHERE id=$1",
-          [row.id, token],
-        );
-        return { ...row, attempts: row.attempts + 1 };
-      });
-      if (!job) return;
-      try {
-        // Re-check deactivation before dispatch; use the original intended recipient address.
-        const user = (
-          await this.db.query("SELECT active FROM users WHERE id=$1", [
-            job.user_id,
-          ])
-        ).rows[0];
-        if (!user?.active) {
-          await this.db.query(
-            "UPDATE mail_outbox SET status='skipped',last_error='inactive_user',lock_token=NULL WHERE id=$1 AND lock_token=$2",
-            [job.id, token],
-          );
-          continue;
-        }
-        const payload = {
-          ...job.payload,
-          template:
-            job.kind === "closed"
-              ? process.env.MAIL_TEMPLATE_CLOSED
-              : process.env.MAIL_TEMPLATE_ASSIGNED,
-        };
-        await this.send(payload, job.id);
-        await this.db.query(
-          "UPDATE mail_outbox SET status='sent',sent_at=now(),last_error=NULL,lock_token=NULL WHERE id=$1 AND lock_token=$2",
-          [job.id, token],
-        );
-      } catch (error: any) {
-        const reason = /^HTTP_\d{3}$/.test(error.message)
-          ? error.message
-          : "delivery_failed";
-        await this.db.query(
-          "UPDATE mail_outbox SET status=$2,last_error=$3,next_attempt_at=now()+($4 * interval '1 second'),lock_token=NULL WHERE id=$1 AND lock_token=$5",
-          [
-            job.id,
-            job.attempts >= 5 ? "failed" : "pending",
-            reason,
-            Math.min(3600, 60 * 2 ** (job.attempts - 1)),
-            token,
-          ],
-        );
+          `SELECT * FROM ${table} WHERE id=$1 AND (status='pending' OR (status='sending' AND locked_at<now()-interval '5 minutes')) FOR UPDATE SKIP LOCKED`,
+          [id],
+        )
+      ).rows[0];
+      if (!found) return null;
+      await tx.query(
+        `UPDATE ${table} SET status='sending',attempts=attempts+1,locked_at=now(),lock_token=$2 WHERE id=$1`,
+        [id, token],
+      );
+      return { ...found, attempts: found.attempts + 1 };
+    });
+    if (!row) return "noop";
+    const finish = (sets: string, params: any[] = []) =>
+      this.db.query(
+        `UPDATE ${table} SET ${sets},lock_token=NULL WHERE id=$1 AND lock_token=$2`,
+        [id, token, ...params],
+      );
+    let payload: any;
+    let idempotencyId: string | number;
+    if (table === "auth_mail_outbox") {
+      const template = this.authTemplate(row.kind);
+      if (!template) {
+        await finish("status='skipped',last_error='template_not_configured'");
+        return "skipped";
       }
+      payload = { ...row.payload, template };
+      idempotencyId = `auth-${id}`;
+    } else {
+      // Re-check deactivation before dispatch; use the original intended recipient address.
+      const user = (
+        await this.db.query("SELECT active FROM users WHERE id=$1", [row.user_id])
+      ).rows[0];
+      if (!user?.active) {
+        await finish("status='skipped',last_error='inactive_user'");
+        return "skipped";
+      }
+      payload = {
+        ...row.payload,
+        template:
+          row.kind === "closed"
+            ? process.env.MAIL_TEMPLATE_CLOSED
+            : process.env.MAIL_TEMPLATE_ASSIGNED,
+      };
+      idempotencyId = id;
     }
+    try {
+      await this.send(payload, idempotencyId);
+      await finish(
+        table === "auth_mail_outbox"
+          ? "status='sent',sent_at=now(),last_error=NULL,payload=jsonb_set(payload,'{data,link}','\"[redacted]\"')"
+          : "status='sent',sent_at=now(),last_error=NULL",
+      );
+      return "sent";
+    } catch (error: any) {
+      const reason = /^HTTP_\d{3}$/.test(error.message)
+        ? error.message
+        : "delivery_failed";
+      const failed = row.attempts >= MAX_ATTEMPTS;
+      await finish(
+        "status=$3,last_error=$4,next_attempt_at=now()+($5 * interval '1 second')",
+        [failed ? "failed" : "pending", reason, retryDelaySeconds(row.attempts)],
+      );
+      return failed ? "failed" : "retry";
+    }
+  }
+  /** Delivers due rows of one table directly (maintenance and tests; production uses dispatch). */
+  private async processDue(table: OutboxTable) {
+    if (!this.enabled()) return;
+    const { rows } = await this.db.query(
+      `SELECT id FROM ${table} WHERE (status='pending' AND next_attempt_at<=now()) OR (status='sending' AND locked_at<now()-interval '5 minutes') ORDER BY id LIMIT 10`,
+    );
+    for (const row of rows) await this.processOne({ table, id: row.id });
+  }
+  processBatch() {
+    return this.processDue("mail_outbox");
+  }
+  processAuthBatch() {
+    return this.processDue("auth_mail_outbox");
   }
 }

@@ -20,6 +20,8 @@ before(async () => {
   db = await openDb({ url: null, dir: ":memory:" });
   await seed(db);
   mail = new MailService(db);
+  // These tests drive delivery explicitly through processBatch; record hand-offs instead.
+  mail.setDispatcher({ mode: "inline", dispatch: async () => {} });
   eventId = (
     await db.query(
       "INSERT INTO events(ticket_id,actor_id,kind,visibility,body) VALUES(1,2,'closed','public','Çözüldü') RETURNING id",
