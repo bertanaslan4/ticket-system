@@ -216,7 +216,7 @@ Atama ve çözüm tasarımları `server/mail/templates/support-request-assigned.
 
 Önizleme: `npm run build:server` ardından `node scripts/preview-mail.js`. Örnek çıktılar `build/mail-previews/` altında oluşturulur; bu işlem mail göndermez.
 
-Bu yerel renderer henüz uzak API gönderimine bağlanmamıştır: mevcut Bekatos API sözleşmesi `template` anahtarı bekler. Yerel HTML'i göndermek için API'nin HTML kabul eden sözleşmesi doğrulanmalı veya SMTP taşıyıcısı yapılandırılmalıdır. Şablon üretmek tek başına gerçek gönderimi etkinleştirmez.
+`MAIL_TRANSPORT=smtp` ayarlandığında bu yerel şablonlar kullanılır ve mail bir SMTP relay'i (örn. Brevo) üzerinden gönderilir; API şablon anahtarları gerekmez. E-posta doğrulama ve şifre sıfırlama mailleri `server/mail/templates/account-link.html` ile üretilir. SMTP bağlantısı her zaman TLS ister ve sertifika doğrulanır. SMTP 5xx yanıtları kalıcı hata sayılır ve tekrar denenmez; 4xx ve bağlantı hataları yeniden denenir. Her satırın `Message-ID` değeri sabittir. Gönderen alan adı için SPF, DKIM ve DMARC kayıtları tanımlanmadan gönderim yapılmamalıdır. `MAIL_TRANSPORT=api` (varsayılan) seçildiğinde eski Bekatos mail API sözleşmesi kullanılır.
 
 ### Müşteriye özel destek şirketleri
 

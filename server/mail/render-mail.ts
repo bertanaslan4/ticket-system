@@ -54,3 +54,43 @@ export function renderMail(kind: "assigned" | "closed", data: MailTemplateData) 
   ].join("\n");
   return { subject: (heading + " · " + data.ticket_number).replace(/[\r\n]/g, " "), html, text };
 }
+
+const accountTemplate = readFileSync(new URL("./templates/account-link.html", import.meta.url), "utf8");
+const ACCOUNT_COPY = {
+  password_reset: {
+    heading: "Şifre sıfırlama bağlantınız",
+    intro: "Hesabınız için bir şifre sıfırlama isteği aldık. Yeni şifrenizi belirlemek için aşağıdaki düğmeyi kullanın.",
+    button: "Şifremi sıfırla",
+  },
+  email_verify: {
+    heading: "E-posta adresinizi doğrulayın",
+    intro: "Bekatos Destek Merkezi hesabınızı kullanmaya başlamak için e-posta adresinizi doğrulayın.",
+    button: "E-postamı doğrula",
+  },
+} as const;
+
+/** Verification and password-reset mail. Refuses to render without a valid http(s) link. */
+export function renderAuthMail(
+  kind: keyof typeof ACCOUNT_COPY,
+  data: { recipient_name: string; link: string; expires_in: string },
+) {
+  const copy = ACCOUNT_COPY[kind];
+  if (!copy) throw new Error("Unknown mail template");
+  const link = safeLink(data.link);
+  if (!link) throw new Error("Invalid account link");
+  const fields: Record<string, string> = {
+    heading: copy.heading,
+    intro: copy.intro,
+    button: copy.button,
+    recipient_name: escapeHtml(data.recipient_name),
+    expires_in: escapeHtml(data.expires_in),
+    link: escapeHtml(link),
+  };
+  const html = accountTemplate.replace(/{{([a-z_]+)}}/g, (_, key) => fields[key] ?? "");
+  const text = [
+    copy.heading, "", "Sayın " + data.recipient_name + ",", copy.intro, "", link, "",
+    "Bu bağlantı " + data.expires_in + " boyunca geçerlidir ve yalnızca bir kez kullanılabilir.",
+    "Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın.", "", "Bekatos Destek Merkezi",
+  ].join("\n");
+  return { subject: copy.heading, html, text };
+}

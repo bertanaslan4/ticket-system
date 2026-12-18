@@ -13,6 +13,13 @@ import {
   type OutboxTable,
   type ProcessResult,
 } from "./mail-dispatcher.js";
+import {
+  buildSmtpMessage,
+  createSmtpTransport,
+  mailTransport,
+  smtpConfigured,
+  smtpFailure,
+} from "./smtp-transport.js";
 
 export function buildMailPayload(
   kind: string,
@@ -58,14 +65,25 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
   private dispatcherInstance: MailDispatcher | undefined;
   private lastRecovery = 0;
   constructor(private readonly db: DatabaseService) {}
+  private smtpInstance: { sendMail(message: any): Promise<any>; close?(): void } | undefined;
   enabled() {
+    if (process.env.MAIL_ENABLED !== "true") return false;
+    // smtp: HTML is rendered locally, so only the SMTP account is required.
+    if (mailTransport() === "smtp") return smtpConfigured();
     return (
-      process.env.MAIL_ENABLED === "true" &&
       !!process.env.MAIL_API_URL &&
       !!process.env.MAIL_API_SECRET &&
       !!process.env.MAIL_TEMPLATE_CLOSED &&
       !!process.env.MAIL_TEMPLATE_ASSIGNED
     );
+  }
+  get smtp() {
+    this.smtpInstance ??= createSmtpTransport();
+    return this.smtpInstance;
+  }
+  /** Tests swap the SMTP transport for a recorder. */
+  setSmtpTransport(transport: { sendMail(message: any): Promise<any> }) {
+    this.smtpInstance = transport;
   }
   get dispatcher(): MailDispatcher {
     this.dispatcherInstance ??= createDispatcher((job) => this.processOne(job));
@@ -79,11 +97,16 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     // Fail fast on a half-configured Cloud Tasks setup instead of silently queueing mail forever.
     if (process.env.MAIL_DISPATCH === "cloud-tasks") cloudTasksConfig();
+    if (process.env.MAIL_ENABLED === "true" && !this.enabled())
+      console.warn(
+        `MAIL_ENABLED=true but the ${mailTransport()} transport is not fully configured; mail stays queued.`,
+      );
     // Rows committed while the previous instance was going down are handed off on start-up.
     if (this.enabled()) this.recover().catch(() => console.error("Mail recovery failed"));
   }
   async onModuleDestroy() {
     this.dispatcherInstance?.close?.();
+    this.smtpInstance?.close?.();
   }
   authTemplate(kind: string) {
     return kind === "password_reset"
@@ -317,17 +340,8 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
         `UPDATE ${table} SET ${sets},lock_token=NULL WHERE id=$1 AND lock_token=$2`,
         [id, token, ...params],
       );
-    let payload: any;
-    let idempotencyId: string | number;
-    if (table === "auth_mail_outbox") {
-      const template = this.authTemplate(row.kind);
-      if (!template) {
-        await finish("status='skipped',last_error='template_not_configured'");
-        return "skipped";
-      }
-      payload = { ...row.payload, template };
-      idempotencyId = `auth-${id}`;
-    } else {
+    const smtp = mailTransport() === "smtp";
+    if (table === "mail_outbox") {
       // Re-check deactivation before dispatch; use the original intended recipient address.
       const user = (
         await this.db.query("SELECT active FROM users WHERE id=$1", [row.user_id])
@@ -336,17 +350,43 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
         await finish("status='skipped',last_error='inactive_user'");
         return "skipped";
       }
-      payload = {
-        ...row.payload,
-        template:
-          row.kind === "closed"
-            ? process.env.MAIL_TEMPLATE_CLOSED
-            : process.env.MAIL_TEMPLATE_ASSIGNED,
-      };
-      idempotencyId = id;
+    }
+    let deliver: () => Promise<unknown>;
+    if (smtp) {
+      let message: any;
+      try {
+        message = buildSmtpMessage(table, row);
+      } catch {
+        // Bad stored data (e.g. an unusable link) will not fix itself on retry.
+        await finish("status='failed',last_error='render_failed'");
+        return "failed";
+      }
+      deliver = () => this.smtp.sendMail(message);
+    } else {
+      let payload: any;
+      let idempotencyId: string | number;
+      if (table === "auth_mail_outbox") {
+        const template = this.authTemplate(row.kind);
+        if (!template) {
+          await finish("status='skipped',last_error='template_not_configured'");
+          return "skipped";
+        }
+        payload = { ...row.payload, template };
+        idempotencyId = `auth-${id}`;
+      } else {
+        payload = {
+          ...row.payload,
+          template:
+            row.kind === "closed"
+              ? process.env.MAIL_TEMPLATE_CLOSED
+              : process.env.MAIL_TEMPLATE_ASSIGNED,
+        };
+        idempotencyId = id;
+      }
+      deliver = () => this.send(payload, idempotencyId);
     }
     try {
-      await this.send(payload, idempotencyId);
+      await deliver();
       await finish(
         table === "auth_mail_outbox"
           ? "status='sent',sent_at=now(),last_error=NULL,payload=jsonb_set(payload,'{data,link}','\"[redacted]\"')"
@@ -354,10 +394,13 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
       );
       return "sent";
     } catch (error: any) {
-      const reason = /^HTTP_\d{3}$/.test(error.message)
-        ? error.message
-        : "delivery_failed";
-      const failed = row.attempts >= MAX_ATTEMPTS;
+      const { reason, permanent } = smtp
+        ? smtpFailure(error)
+        : {
+            reason: /^HTTP_\d{3}$/.test(error?.message) ? error.message : "delivery_failed",
+            permanent: false,
+          };
+      const failed = permanent || row.attempts >= MAX_ATTEMPTS;
       await finish(
         "status=$3,last_error=$4,next_attempt_at=now()+($5 * interval '1 second')",
         [failed ? "failed" : "pending", reason, retryDelaySeconds(row.attempts)],
