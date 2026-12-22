@@ -8,6 +8,8 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Switch,
+  Linking,
 } from "react-native";
 import { mobileApi, getApiBaseUrl, setApiBaseUrl } from "../api/client";
 
@@ -26,6 +28,17 @@ export default function LoginScreen({
   const [showServerConfig, setShowServerConfig] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [acknowledgeKvkk, setAcknowledgeKvkk] = useState(false);
+  const [marketing, setMarketing] = useState(false);
+  const consents = {
+    accept_terms: acceptTerms,
+    acknowledge_kvkk: acknowledgeKvkk,
+    marketing_consent: marketing,
+  };
+  // Legal pages are served by the web app at the same host as the API.
+  const openLegal = (kind: string) =>
+    Linking.openURL(serverUrl.replace(/\/api\/?$/, "") + "/legal/" + kind);
 
   useEffect(() => {
     getApiBaseUrl().then(setServerUrl);
@@ -33,6 +46,12 @@ export default function LoginScreen({
 
   const submit = async () => {
     setError(null);
+    if (mode !== "login" && (!acceptTerms || !acknowledgeKvkk)) {
+      setError(
+        "Devam etmek için Üyelik Sözleşmesi'ni ve KVKK Aydınlatma Metni'ni onaylamanız gerekir.",
+      );
+      return;
+    }
     setLoading(true);
     try {
       await setApiBaseUrl(serverUrl);
@@ -43,6 +62,7 @@ export default function LoginScreen({
           email: email.trim(),
           password,
           industry_template: "it_software",
+          ...consents,
         });
         onAuthenticated(user);
       } else if (mode === "join") {
@@ -52,6 +72,7 @@ export default function LoginScreen({
           email: email.trim(),
           password,
           company_name: companyName.trim() || undefined,
+          ...consents,
         });
         onAuthenticated(user);
       } else {
@@ -186,6 +207,35 @@ export default function LoginScreen({
           onChangeText={setPassword}
         />
 
+        {mode !== "login" && (
+          <View style={styles.consents}>
+            <View style={styles.consentRow}>
+              <Switch value={acceptTerms} onValueChange={setAcceptTerms} accessibilityLabel="Üyelik Sözleşmesi ve Gizlilik Politikası onayı" />
+              <Text style={styles.consentText}>
+                <Text style={styles.consentLink} onPress={() => openLegal("terms")}>Üyelik ve Kullanım Sözleşmesi</Text>
+                {" ve "}
+                <Text style={styles.consentLink} onPress={() => openLegal("privacy")}>Gizlilik Politikası</Text>
+                'nı okudum, kabul ediyorum.
+              </Text>
+            </View>
+            <View style={styles.consentRow}>
+              <Switch value={acknowledgeKvkk} onValueChange={setAcknowledgeKvkk} accessibilityLabel="KVKK Aydınlatma Metni okundu" />
+              <Text style={styles.consentText}>
+                <Text style={styles.consentLink} onPress={() => openLegal("kvkk")}>KVKK Aydınlatma Metni</Text>
+                'ni okudum.
+              </Text>
+            </View>
+            <View style={styles.consentRow}>
+              <Switch value={marketing} onValueChange={setMarketing} accessibilityLabel="Ticari elektronik ileti izni (isteğe bağlı)" />
+              <Text style={styles.consentText}>
+                Kampanya ve duyurulardan e-posta ile haberdar olmak için{" "}
+                <Text style={styles.consentLink} onPress={() => openLegal("marketing")}>Ticari Elektronik İleti İzni</Text>
+                {" veriyorum. (İsteğe bağlı)"}
+              </Text>
+            </View>
+          </View>
+        )}
+
         {mode === "login" && (
           <TouchableOpacity
             style={{ marginTop: 10, alignSelf: "flex-start" }}
@@ -257,6 +307,10 @@ export default function LoginScreen({
 }
 
 const styles = StyleSheet.create({
+  consents: { marginTop: 16, gap: 10 },
+  consentRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  consentText: { flex: 1, color: "#cbd5e1", fontSize: 12, lineHeight: 17 },
+  consentLink: { color: "#93c5fd", textDecorationLine: "underline", fontWeight: "600" },
   container: {
     flex: 1,
     backgroundColor: "#0f172a",

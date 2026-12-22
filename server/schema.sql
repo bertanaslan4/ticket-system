@@ -498,3 +498,53 @@ END $$;
 -- password and email. scripts/demo-tenant.js recreates the demo data.
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS demo_locked BOOLEAN NOT NULL DEFAULT false;
+
+-- Legal texts and the record of who accepted which version. Documents are global; a new
+-- version is a new row (UNIQUE kind+version) and users who accepted an older required version
+-- are asked again. user_consents keeps every acceptance with time, IP and user agent;
+-- withdrawing an optional consent sets withdrawn_at instead of deleting the proof.
+CREATE TABLE IF NOT EXISTS legal_documents (
+ id SERIAL PRIMARY KEY,
+ kind TEXT NOT NULL CHECK(kind IN ('terms','privacy','kvkk','marketing')),
+ version TEXT NOT NULL,
+ title TEXT NOT NULL,
+ url TEXT NOT NULL,
+ required BOOLEAN NOT NULL,
+ published_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ UNIQUE(kind, version)
+);
+INSERT INTO legal_documents(kind, version, title, url, required) VALUES
+ ('terms', '2026-12-22', 'Üyelik ve Kullanım Sözleşmesi', '/legal/terms', true),
+ ('privacy', '2026-12-22', 'Gizlilik Politikası', '/legal/privacy', true),
+ ('kvkk', '2026-12-22', 'KVKK Aydınlatma Metni', '/legal/kvkk', true),
+ ('marketing', '2026-12-22', 'Ticari Elektronik İleti İzni', '/legal/marketing', false)
+ON CONFLICT (kind, version) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS user_consents (
+ id SERIAL PRIMARY KEY,
+ tenant_id INTEGER NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ document_id INTEGER NOT NULL REFERENCES legal_documents(id),
+ accepted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ ip TEXT,
+ user_agent TEXT,
+ withdrawn_at TIMESTAMPTZ,
+ UNIQUE(user_id, document_id)
+);
+CREATE INDEX IF NOT EXISTS user_consents_tenant_idx ON user_consents(tenant_id, accepted_at DESC);
+-- The user decides the tenant, as with the other child tables.
+CREATE OR REPLACE FUNCTION tenant_from_user() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN NEW.tenant_id := (SELECT tenant_id FROM users WHERE id=NEW.user_id); RETURN NEW; END $$;
+DROP TRIGGER IF EXISTS user_consents_tenant ON user_consents;
+CREATE TRIGGER user_consents_tenant BEFORE INSERT OR UPDATE OF user_id, tenant_id ON user_consents FOR EACH ROW EXECUTE FUNCTION tenant_from_user();
+ALTER TABLE user_consents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_consents FORCE ROW LEVEL SECURITY;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname=current_schema() AND tablename='user_consents' AND policyname='tenant_isolation') THEN
+  CREATE POLICY tenant_isolation ON user_consents USING (app_current_tenant() IS NULL OR tenant_id = app_current_tenant()) WITH CHECK (app_current_tenant() IS NULL OR tenant_id = app_current_tenant());
+ END IF;
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='bekatos_tenant_rls') THEN
+  EXECUTE format('GRANT SELECT, INSERT, UPDATE ON user_consents, legal_documents TO bekatos_tenant_rls');
+  EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE user_consents_id_seq TO bekatos_tenant_rls');
+ END IF;
+END $$;

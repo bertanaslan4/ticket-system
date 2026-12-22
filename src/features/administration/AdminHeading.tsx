@@ -16,6 +16,7 @@ export default function AdminHeading({
     reports: "ticket_report",
     productReports: "product_reports",
     audit: "admin_activity",
+    consents: "legal_consents",
   };
   return (
     <div className="page-heading">
@@ -28,6 +29,8 @@ export default function AdminHeading({
               ? "compare_requests_across_companies_and_export_the_results"
               : view === "audit"
                 ? "the_last_100_admin_actions_user_and_company_changes"
+                : view === "consents"
+                ? "legal_consents_description"
                 : "manage_companies_and_access_permissions_in_one_place",
           )}
         </p>

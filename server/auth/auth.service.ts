@@ -1,3 +1,4 @@
+import { pendingLegal } from "../legal/consents.js";
 import { Injectable } from "@nestjs/common";
 import { DatabaseService } from "../database/database.service.js";
 import { MailService } from "../mail/mail.service.js";
@@ -149,7 +150,9 @@ export class AuthService {
         )
       ).rows[0].count,
     );
-    return { ...user, used };
+    // Required legal texts not yet accepted; the web app blocks until they are.
+    const pending_legal = await pendingLegal(db, user.id);
+    return { ...user, used, pending_legal };
   }
   async logout(token: string): Promise<any> {
     const db = this.database;

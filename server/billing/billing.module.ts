@@ -1,3 +1,4 @@
+import { recordSignupConsents, requireSignupConsents, requestMeta, type ConsentMeta } from "../legal/consents.js";
 import {
   Module,
   Controller,
@@ -126,7 +127,8 @@ export class BillingService {
     private readonly mail: MailService,
   ) {}
 
-  async publicSignup(body: any) {
+  async publicSignup(body: any, meta: ConsentMeta = {}) {
+    const { marketing } = requireSignupConsents(body);
     const companyName = str(body.company_name, 2, 180);
     const industryTemplate = option(
       body.industry_template ?? "general",
@@ -227,6 +229,8 @@ export class BillingService {
         )
       ).rows[0];
 
+      await recordSignupConsents(tx, createdUser.id, marketing, meta);
+
       const token = newToken();
       await tx.query(
         "INSERT INTO sessions VALUES($1, $2, now() + interval '8 hours')",
@@ -254,7 +258,8 @@ export class BillingService {
     });
   }
 
-  async publicJoin(body: any) {
+  async publicJoin(body: any, meta: ConsentMeta = {}) {
+    const { marketing } = requireSignupConsents(body);
     const inviteCode = str(body.invite_code, 4, 24).toUpperCase();
     const userName = str(body.name, 2, 180);
     const userEmail = email(body.email);
@@ -349,6 +354,8 @@ export class BillingService {
           ],
         )
       ).rows[0];
+
+      await recordSignupConsents(tx, createdUser.id, marketing, meta);
 
       const token = newToken();
       await tx.query(
@@ -726,8 +733,8 @@ export class BillingController {
   @Public()
   @Post("public/signup")
   @HttpCode(200)
-  async signup(@Body() body: any, @Res({ passthrough: true }) res: any) {
-    const result = await this.service.publicSignup(body || {});
+  async signup(@Body() body: any, @Req() req: any, @Res({ passthrough: true }) res: any) {
+    const result = await this.service.publicSignup(body || {}, requestMeta(req));
     res.setHeader(
       "Set-Cookie",
       `session=${result.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
@@ -743,8 +750,8 @@ export class BillingController {
   @Public()
   @Post("public/join")
   @HttpCode(200)
-  async join(@Body() body: any, @Res({ passthrough: true }) res: any) {
-    const result = await this.service.publicJoin(body || {});
+  async join(@Body() body: any, @Req() req: any, @Res({ passthrough: true }) res: any) {
+    const result = await this.service.publicJoin(body || {}, requestMeta(req));
     res.setHeader(
       "Set-Cookie",
       `session=${result.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,

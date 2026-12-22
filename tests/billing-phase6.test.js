@@ -37,7 +37,7 @@ test("Stripe Web Checkout, Customer Portal, Webhook lifecycle & Idempotency (Faz
       company_name: "Stripe Cloud Solutions",
       admin_name: "SaaS Kurucu",
       email: "kurucu@stripecloud.io",
-      password: "Password123!",
+      password: "Password123!", accept_terms: true, acknowledge_kvkk: true,
       industry_template: "it_software",
     }),
   });

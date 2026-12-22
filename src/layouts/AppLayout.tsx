@@ -29,6 +29,7 @@ import { paths, viewForPath } from "../app/paths";
 import { useTickets } from "../features/tickets/tickets.api";
 import { RealtimeProvider } from "../features/realtime/RealtimeContext";
 import RealtimeIndicator from "../features/realtime/RealtimeIndicator";
+import ConsentGate from "../features/legal/ConsentGate";
 import RealtimeToasts from "../features/realtime/RealtimeToasts";
 export default function AppLayout() {
   useLanguage();
@@ -83,6 +84,7 @@ export default function AppLayout() {
               ["reports", tr("reports"), BarChart3],
               ["productReports", tr("product_reports"), BarChart3],
               ["audit", tr("admin_activity"), ShieldCheck],
+              ["consents", tr("legal_consents"), ShieldCheck],
               ["storage", tr("cloud_settings"), Cloud],
               ["integrations", "Entegrasyonlar", Radio],
               ["automations", tr("automations"), Zap],
@@ -182,6 +184,7 @@ export default function AppLayout() {
                 "users",
                 "reports",
                 "audit",
+                "consents",
                 "storage",
               ].includes(view)
                 ? tr("system_administration")
@@ -220,6 +223,7 @@ export default function AppLayout() {
           <Outlet />
         </main>
         <RealtimeToasts />
+        {!!user.pending_legal?.length && <ConsentGate pending={user.pending_legal} />}
         <footer>
           © {new Date().getFullYear()} Bekatos{" "}
           <span>{tr("support_is_a_team_effort")}</span>

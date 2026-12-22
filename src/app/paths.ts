@@ -10,6 +10,7 @@ export const paths: Record<string, string> = {
   productReports: "/admin/product-reports",
   storage: "/admin/storage",
   audit: "/admin/audit",
+  consents: "/admin/consents",
   tenants: "/admin/tenants",
   operations: "/admin/operations",
   kb: "/kb",

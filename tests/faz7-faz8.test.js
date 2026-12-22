@@ -24,7 +24,7 @@ test("Faz 7 & 8: Knowledge Base, Onboarding Wizard, Inbound Email, Health & Oper
       company_name: "Tekno Destek A.Ş.",
       admin_name: "Ali Vural",
       email: "ali@teknodestek.io",
-      password: "Password123!",
+      password: "Password123!", accept_terms: true, acknowledge_kvkk: true,
       industry_template: "field_service",
     }),
   });
@@ -46,7 +46,7 @@ test("Faz 7 & 8: Knowledge Base, Onboarding Wizard, Inbound Email, Health & Oper
       invite_code: signup.tenant.invite_code,
       name: "Müşteri Kullanıcı",
       email: "musteri@firma.io",
-      password: "Password123!",
+      password: "Password123!", accept_terms: true, acknowledge_kvkk: true,
       company_name: "Müşteri Şirketi",
     }),
   });

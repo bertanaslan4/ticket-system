@@ -20,6 +20,7 @@ import { WidgetModule } from './widget/widget.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { AutomationsModule } from './automations/automations.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
+import { LegalModule } from './legal/legal.module.js';
 @Module({})
 export class AppModule {
   static register(db: any): DynamicModule {
@@ -36,6 +37,7 @@ export class AppModule {
         TenantsModule,
         OperationsModule,
         BillingModule,
+        LegalModule,
         KnowledgeBaseModule,
         TasksModule,
         IntegrationsModule,

@@ -40,7 +40,7 @@ async function signup(call, name = "Nova") {
       company_name: `${name} Servis ${counter}`,
       admin_name: "Emre Kaya",
       email,
-      password: PASSWORD,
+      password: PASSWORD, accept_terms: true, acknowledge_kvkk: true,
       industry_template: "software",
     },
   });
@@ -219,7 +219,7 @@ test("Invite codes are random, hidden from customers, rotatable and brute force 
         invite_code: a.tenant.invite_code.toLowerCase(),
         name: "Müşteri Bir",
         email: "musteri@alpha-customer.io",
-        password: PASSWORD,
+        password: PASSWORD, accept_terms: true, acknowledge_kvkk: true,
         company_name: "Alpha Müşterisi",
       },
     });
@@ -243,11 +243,11 @@ test("Invite codes are random, hidden from customers, rotatable and brute force 
     assert.equal(rotated.status, 200);
     assert.notEqual(rotated.data.invite_code, a.tenant.invite_code);
     const oldCode = await call("/public/join", {
-      body: { invite_code: a.tenant.invite_code, name: "Eski Kod", email: "old@alpha-customer.io", password: PASSWORD },
+      body: { invite_code: a.tenant.invite_code, name: "Eski Kod", email: "old@alpha-customer.io", password: PASSWORD, accept_terms: true, acknowledge_kvkk: true },
     });
     assert.equal(oldCode.status, 404);
     const newCode = await call("/public/join", {
-      body: { invite_code: rotated.data.invite_code, name: "Yeni Kod", email: "new@alpha-customer.io", password: PASSWORD },
+      body: { invite_code: rotated.data.invite_code, name: "Yeni Kod", email: "new@alpha-customer.io", password: PASSWORD, accept_terms: true, acknowledge_kvkk: true },
     });
     assert.equal(newCode.status, 200);
 
@@ -260,7 +260,7 @@ test("Invite codes are random, hidden from customers, rotatable and brute force 
     let last;
     for (let i = 0; i < 21; i++)
       last = await call("/public/join", {
-        body: { invite_code: `BKT-ZZZ${i}22`, name: "Deneme", email: `try${i}@guess.io`, password: PASSWORD },
+        body: { invite_code: `BKT-ZZZ${i}22`, name: "Deneme", email: `try${i}@guess.io`, password: PASSWORD, accept_terms: true, acknowledge_kvkk: true },
       });
     assert.equal(last.status, 429);
     assert.equal(last.data.errorKey, "too_many_requests_please_try_again_later");

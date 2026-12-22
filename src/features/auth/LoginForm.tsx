@@ -6,6 +6,7 @@ import { tr } from "../../i18n/index.js";
 import LanguagePicker from "../../components/LanguagePicker";
 import ThemeToggle from "../../components/ThemeToggle";
 import LoginThreeBackground from "./LoginThreeBackground";
+import LegalConsentFields, { emptyConsents } from "../legal/LegalConsentFields";
 
 export default function LoginForm({
   onLogin,
@@ -44,6 +45,7 @@ export default function LoginForm({
   const [companyName, setCompanyName] = useState("");
   const [industryTemplate, setIndustryTemplate] = useState("it_software");
   const [inviteCode, setInviteCode] = useState("");
+  const [consents, setConsents] = useState(emptyConsents);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -207,6 +209,7 @@ export default function LoginForm({
                 email,
                 password,
                 industry_template: industryTemplate,
+                ...consents,
               });
             }}
           >
@@ -273,6 +276,7 @@ export default function LoginForm({
                 </button>
               </div>
             </label>
+            <LegalConsentFields value={consents} onChange={setConsents} />
             <button
               type="submit"
               disabled={busy}
@@ -304,6 +308,7 @@ export default function LoginForm({
                 email,
                 password,
                 company_name: companyName,
+                ...consents,
               });
             }}
           >
@@ -365,6 +370,7 @@ export default function LoginForm({
                 </button>
               </div>
             </label>
+            <LegalConsentFields value={consents} onChange={setConsents} />
             <button
               type="submit"
               disabled={busy}
