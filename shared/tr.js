@@ -411,6 +411,9 @@ export default {
     "Bu alan yalnızca platform yöneticileri içindir.",
   this_area_is_restricted_to_super_admins:
     "Bu alan yalnızca süper admin içindir.",
+  not_available_in_demo: "Bu işlem canlı demoda kapalıdır.",
+  file_uploads_are_disabled_in_demo: "Canlı demoda dosya yükleme kapalıdır.",
+  this_demo_account_cannot_be_changed: "Bu demo hesabı değiştirilemez.",
   company_not_found: "Şirket bulunamadı.",
   the_company_type_cannot_be_changed: "Şirket türü değiştirilemez.",
   the_daily_limit_cannot_exceed_10000: "Günlük limit en fazla 10000 olabilir.",

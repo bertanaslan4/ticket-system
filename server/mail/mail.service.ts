@@ -167,15 +167,28 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
    * Queues a verification / password-reset email. The raw link is only kept until the
    * mail is delivered; the token itself is stored hashed in auth_tokens.
    */
+  /**
+   * Mail that must never leave the system: placeholder domains, and every account of a
+   * demo tenant (its password is public, so anyone could otherwise send mail through it).
+   * Such rows are stored as skipped with last_error 'demo_address'.
+   */
+  private async suppressed(tx: any, user: { id: number; email: string }) {
+    if (/@[^@]+\.(?:demo|local|test|invalid|example)$/i.test(user.email)) return true;
+    const row = (
+      await tx.query(
+        "SELECT t.is_demo FROM users u JOIN tenants t ON t.id=u.tenant_id WHERE u.id=$1",
+        [user.id],
+      )
+    ).rows[0];
+    return Boolean(row?.is_demo);
+  }
   async enqueueAuthMail(
     tx: any,
     user: { id: number; name: string; email: string },
     kind: "password_reset" | "email_verify",
     link: string,
   ) {
-    const demo = /@[^@]+\.(?:demo|local|test|invalid|example)$/i.test(
-      user.email,
-    );
+    const demo = await this.suppressed(tx, user);
     const resetting = kind === "password_reset";
     const payload = {
       title: resetting
@@ -217,9 +230,7 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
     ).rows[0];
     const mailTicket = { ...ticket, customer_name: customer?.name || ticket.customer_name || "" };
     for (const r of recipients) {
-      const demo = /@[^@]+\.(?:demo|local|test|invalid|example)$/i.test(
-        r.email,
-      );
+      const demo = await this.suppressed(tx, r);
       const payload = buildMailPayload(kind, r, mailTicket, resolution);
       const { rows } = await tx.query(
         "INSERT INTO mail_outbox(event_id,user_id,kind,payload,status,last_error) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_id,user_id,kind) DO NOTHING RETURNING id",

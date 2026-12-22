@@ -413,6 +413,9 @@ storage_destination_locked:"Changing account or bucket requires migration to pre
     "This area is restricted to platform admins.",
   this_area_is_restricted_to_super_admins:
     "This area is restricted to super admins.",
+  not_available_in_demo: "This action is disabled in the live demo.",
+  file_uploads_are_disabled_in_demo: "File uploads are disabled in the live demo.",
+  this_demo_account_cannot_be_changed: "This demo account cannot be changed.",
   company_not_found: "Company not found.",
   the_company_type_cannot_be_changed: "The company type cannot be changed.",
   the_daily_limit_cannot_exceed_10000: "The daily limit cannot exceed 10000.",

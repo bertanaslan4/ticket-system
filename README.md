@@ -81,7 +81,13 @@ Demo hesapları yalnızca yerel geliştirme ve testler içindir; şifreleri herk
 - **Raporlar:** İstanbul saat diliminde oluşturulma tarih aralığı; müşteri, bayi, durum, ciddiyet ve bilet tipi filtreleri. Toplam/açık/kapalı sayıları, durum/ciddiyet/bayi dağılımları, kapanış olayından hesaplanan ortalama çözüm süresi ve CSV indirme. Çözüm süresi takvim saatidir, çalışma saati/SLA değildir.
 - **Yönetim geçmişi:** son 100 kullanıcı ve şirket değişikliği, işlemi yapan yönetici ve zamanı. Şifreler denetim kaydına yazılmaz. Geçmiş ilişkileri korumak için kullanıcı silmek yerine pasifleştirme kullanılır.
 
-Yeni bir ortamda ilk yöneticiyi oluşturmak için `NEW_ADMIN_PASSWORD` ortam değişkenini belirleyip `node scripts/bootstrap-admin.js` çalıştırın. Varsayılan adresi değiştirmek için `NEW_ADMIN_EMAIL` verilebilir. Aktif süper admin varsa bu betik ikinci kez hesap oluşturmaz; sonraki yönetici hesapları kullanıcı ekranından eklenir.
+Yeni bir ortamda ilk yöneticiyi oluşturmak için `NEW_ADMIN_PASSWORD` (en az 12 karakter) ve isteğe bağlı `NEW_ADMIN_EMAIL`, `NEW_ADMIN_NAME` verip `node scripts/bootstrap-admin.js` çalıştırın. Platform tenant'ında üstlenici şirket yoksa "Bekatos" adıyla oluşturulur. Aktif süper admin varsa betik ikinci hesap oluşturmaz; sonraki yönetici hesapları kullanıcı ekranından eklenir.
+
+### Canlı demo tenant'ı
+
+bekatos.com'da şifresi yayınlanan demo hesabı (`super@bekatos.com`) ayrı bir tenant'ta (`slug=demo`, `tenants.is_demo=true`) çalışır; platform verisine ve `/admin/tenants`, `/admin/storage` ekranlarına erişemez. `DEMO_PASSWORD` verip `node scripts/demo-tenant.js` çalıştırmak tenant'ı oluşturur ya da verisini başlangıç durumuna döndürür (üretimde her gece Cloud Run Job olarak çalışır). Sıfırlama yalnızca demo tenant'ın satırlarını siler; demoya geçiş yapmış platform yöneticisi silinmez, platform tenant'ına geri taşınır.
+
+Demo tenant'ında (`server/auth/demo.guard.ts`): e-posta hiç gönderilmez (kuyruğa `skipped`/`demo_address` yazılır), şifre değiştirme ve doğrulama e-postası, SMTP/webhook/widget entegrasyon ayarları, ödeme işlemleri ve dosya yükleme kapalıdır; `users.demo_locked` hesaplar yönetim ekranından düzenlenemez ve silinemez. Bilet, kullanıcı, şirket, rapor, AI ve otomasyon özellikleri normal çalışır.
 
 Şema ek alanları mevcut verileri silmeden ekler. Kurulum öncesi PostgreSQL yedeği: `backups/pre-admin-1791442269822.dump`. Testler: `pnpm test`. PostgreSQL doğrulaması izole `ticket_test_<rakamlar>` veritabanlarında yapılır; her test dosyası ayrı veritabanıyla çalıştırılmalıdır.
 
