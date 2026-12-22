@@ -12,7 +12,7 @@ import {
 
 let db, mail, sent, respond;
 const user = { id: 1, name: "Ayşe <Demir>", email: "ayse@firma.com.tr" };
-const ticket = { id: 1, title: "Kayıt <script>alert(1)</script>", program: "ushops", severity: "s2" };
+const ticket = { id: 1, title: "Kayıt <script>alert(1)</script>", program: "magazapro", severity: "s2" };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 const SMTP_ENV = {
   MAIL_ENABLED: "true",

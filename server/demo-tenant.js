@@ -70,7 +70,7 @@ export async function resetDemoTenant(db, { password, adminEmail = DEMO_ADMIN_EM
       [t],
     );
     const product = {};
-    for (const name of ["ushops", "ERP"])
+    for (const name of ["magazapro", "ERP"])
       product[name] = (
         await tx.query("INSERT INTO products(tenant_id,name) VALUES($1,$2) RETURNING id", [t, name])
       ).rows[0].id;
@@ -82,14 +82,14 @@ export async function resetDemoTenant(db, { password, adminEmail = DEMO_ADMIN_EM
         )
       ).rows[0].id;
     const bekatos = await org("Bekatos Demo", "contractor");
-    const verimsoft = await org("Verimsoft", "dealer");
+    const ornekbayi = await org("Örnek Bayi", "dealer");
     const otherDealer = await org("Diğer Bayi", "dealer");
-    const yargici = await org("Yargıcı", "customer", verimsoft, "ushops");
+    const ornekmusteri = await org("Örnek Müşteri", "customer", ornekbayi, "magazapro");
     const otherCustomer = await org("Diğer Müşteri", "customer", otherDealer, "ERP");
     // An explicit chain keeps schema.sql's legacy conversion from linking these customers
     // to the platform tenant's contractor.
     await tx.query("UPDATE organizations SET support_chain=ARRAY[dealer_id,$2::int] WHERE id=ANY($1)", [
-      [yargici, otherCustomer],
+      [ornekmusteri, otherCustomer],
       bekatos,
     ]);
 
@@ -101,9 +101,9 @@ export async function resetDemoTenant(db, { password, adminEmail = DEMO_ADMIN_EM
         )
       ).rows[0].id;
     await user(bekatos, "Demo Süper Admin", adminEmail.toLowerCase(), "super_admin");
-    const customerUser = await user(yargici, "Yargıcı Kullanıcısı", "musteri@yargici.ornek.demo");
-    await user(verimsoft, "Ayşe Demir", "bayi@verimsoft.ornek.demo");
-    await user(verimsoft, "Mehmet Kaya", "mehmet@verimsoft.ornek.demo");
+    const customerUser = await user(ornekmusteri, "Örnek Müşteri Kullanıcısı", "musteri@ornekmusteri.ornek.demo");
+    await user(ornekbayi, "Ayşe Demir", "bayi@ornekbayi.ornek.demo");
+    await user(ornekbayi, "Mehmet Kaya", "mehmet@ornekbayi.ornek.demo");
     await user(bekatos, "Selin Yılmaz", "destek@bekatos.ornek.demo");
     await user(otherCustomer, "Diğer Müşteri", "diger@musteri.ornek.demo");
     await user(otherDealer, "Diğer Bayi", "diger@bayi.ornek.demo");
@@ -117,12 +117,12 @@ export async function resetDemoTenant(db, { password, adminEmail = DEMO_ADMIN_EM
       const ticket = (
         await tx.query(
           `INSERT INTO tickets(tenant_id,customer_id,dealer_id,created_by,program,product_id,title,description,type,severity,owner_org_id)
-           VALUES($1,$2,$3,$4,'ushops',$5,$6,$7,$8,$9,$3) RETURNING id`,
-          [t, yargici, verimsoft, customerUser, product.ushops, title, description, type, severity],
+           VALUES($1,$2,$3,$4,'magazapro',$5,$6,$7,$8,$9,$3) RETURNING id`,
+          [t, ornekmusteri, ornekbayi, customerUser, product.magazapro, title, description, type, severity],
         )
       ).rows[0];
       await tx.query(
-        "INSERT INTO events(ticket_id,actor_id,kind,visibility,body) VALUES($1,$2,'created','public','Bilet oluşturuldu ve Verimsoft havuzuna iletildi.')",
+        "INSERT INTO events(ticket_id,actor_id,kind,visibility,body) VALUES($1,$2,'created','public','Bilet oluşturuldu ve Örnek Bayi havuzuna iletildi.')",
         [ticket.id, customerUser],
       );
     }

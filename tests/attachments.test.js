@@ -18,8 +18,8 @@ before(async () => {
   await app.listen(0, "127.0.0.1");
   base = "http://127.0.0.1:" + app.getHttpServer().address().port;
   for (const [role, email] of Object.entries({
-    customer: "musteri@yargici.demo",
-    dealer: "bayi@verimsoft.demo",
+    customer: "musteri@ornekmusteri.demo",
+    dealer: "bayi@ornekbayi.demo",
     contractor: "bertan@bekatos.demo",
     other: "diger@musteri.demo",
   })) {

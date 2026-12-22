@@ -72,7 +72,7 @@ it("displays submitted CSAT rating for staff on a closed ticket", () => {
       rating: 4,
       comment: "Zamanında çözüldü, teşekkürler.",
       created_at: "2026-10-16T10:00:00Z",
-      customer_name: "Yargıcı Destek Ekibi",
+      customer_name: "Örnek Müşteri Destek Ekibi",
     },
   } as any;
   const user = { id: 2, role: "dealer", name: "Can" } as any;
@@ -82,7 +82,7 @@ it("displays submitted CSAT rating for staff on a closed ticket", () => {
   expect(screen.getByTestId("csat-rated-card")).toBeTruthy();
   expect(screen.getByText("★ 4 / 5")).toBeTruthy();
   expect(screen.getByText("Zamanında çözüldü, teşekkürler.")).toBeTruthy();
-  expect(screen.getByText(/Yargıcı Destek Ekibi/)).toBeTruthy();
+  expect(screen.getByText(/Örnek Müşteri Destek Ekibi/)).toBeTruthy();
 });
 
 it("displays waiting note for staff when customer has not yet rated", () => {

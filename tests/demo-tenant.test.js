@@ -108,7 +108,7 @@ test("Demo never sends mail, even to real addresses", async () => {
 });
 
 test("Demo still supports normal work (tickets, AI, automations)", async () => {
-  const customer = await login("musteri@yargici.ornek.demo", DEMO_PASSWORD);
+  const customer = await login("musteri@ornekmusteri.ornek.demo", DEMO_PASSWORD);
   const before = await demoTicketCount();
   const created = await call(customer, "/tickets", { title: "Demo bileti", description: "Canlı demoda açılan bilet", type: "Hata", severity: "s2" });
   assert.ok([200, 201].includes(created.status), JSON.stringify(created.data));

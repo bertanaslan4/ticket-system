@@ -32,10 +32,10 @@ const ticket = {
   type: "Hata",
   status: "open",
   severity: "s2",
-  customer_name: "Yargıcı",
-  owner_name: "Verimsoft",
+  customer_name: "Örnek Müşteri",
+  owner_name: "Örnek Bayi",
   owner_org_id: 2,
-  program: "ushops",
+  program: "magazapro",
   created_at: "2026-10-07T12:00:00Z",
   updated_at: "2026-10-07T12:00:00Z",
   events: [],
@@ -69,11 +69,11 @@ beforeEach(() => {
       } else if (path === "/api/admin/organizations")
         data = [
           { id: 1, name: "Takipsan", kind: "contractor", user_count: 1 },
-          { id: 2, name: "Verimsoft", kind: "dealer", user_count: 1 },
+          { id: 2, name: "Örnek Bayi", kind: "dealer", user_count: 1 },
         ];
       else if (path === "/api/admin/users")
         data = [{ ...admin, system_role: "super_admin", active: true }];
-      else if (path === '/api/admin/products') data=[{id:1,name:'ushops',customer_count:1,ticket_count:1},{id:2,name:'ERP',customer_count:0,ticket_count:0}];
+      else if (path === '/api/admin/products') data=[{id:1,name:'magazapro',customer_count:1,ticket_count:1},{id:2,name:'ERP',customer_count:0,ticket_count:0}];
       else if (path === '/api/admin/storage') data={provider:'local',account:'',bucket:'',hasCredentials:false,version:0,checked_at:null,usage:[],uptime_seconds:120};
       else if(path==='/api/admin/storage/test') data={ok:true,latency_ms:12,checked_at:'2026-10-08T12:00:00Z'};
       else if (path === "/api/admin/audit") data = [];
@@ -174,7 +174,7 @@ describe("Feature routes", () => {
   it('shows product totals and includes the product filter in report requests', async () => {
     const original=globalThis.fetch;
     vi.stubGlobal('fetch',vi.fn(async(url,init)=>{
-      if(String(url).startsWith('/api/admin/reports?')) return new Response(JSON.stringify({total:1,open:1,closed:0,averageResolutionHours:null,byStatus:[],bySeverity:[],byDealer:[],byProduct:[{id:1,name:'ushops',count:1,open:1,closed:0}],rows:[{...ticket,dealer_name:'Verimsoft'}]}),{status:200});
+      if(String(url).startsWith('/api/admin/reports?')) return new Response(JSON.stringify({total:1,open:1,closed:0,averageResolutionHours:null,byStatus:[],bySeverity:[],byDealer:[],byProduct:[{id:1,name:'magazapro',count:1,open:1,closed:0}],rows:[{...ticket,dealer_name:'Örnek Bayi'}]}),{status:200});
       return original(url,init);
     }));
     mount('/admin/product-reports');
@@ -215,7 +215,7 @@ describe("Feature routes", () => {
     vi.stubGlobal('fetch', vi.fn(async (url, init) => {
       if (String(url) === '/api/admin/users') return new Response(JSON.stringify([
         { ...admin, system_role:'super_admin', active:true },
-        ...(!deleted ? [{ id:9, name:'Delete Target', email:'target@example.test', org_name:'Verimsoft', org_kind:'dealer', system_role:'member', active:true }] : [])
+        ...(!deleted ? [{ id:9, name:'Delete Target', email:'target@example.test', org_name:'Örnek Bayi', org_kind:'dealer', system_role:'member', active:true }] : [])
       ]), { status:200, headers:{'Content-Type':'application/json'} });
       if (String(url) === '/api/admin/users/9/delete') { deleted = true; return new Response(JSON.stringify({ok:true}), {status:200}); }
       return original(url, init);
@@ -361,10 +361,10 @@ describe("Feature routes", () => {
     await screen.findByRole("heading", { name: tr("tenants") });
     fireEvent.click(screen.getByRole("button", { name: tr("add_tenant") }));
     fireEvent.change(screen.getByLabelText(tr("tenant_name")), {
-      target: { value: "Verimsoft Bulut" },
+      target: { value: "Örnek Bayi Bulut" },
     });
     fireEvent.change(screen.getByLabelText(tr("tenant_slug")), {
-      target: { value: "verimsoft-bulut" },
+      target: { value: "ornek-bulut" },
     });
     fireEvent.click(screen.getByRole("button", { name: tr("save") }));
     await waitFor(() => {
@@ -376,8 +376,8 @@ describe("Feature routes", () => {
         );
       expect(call).toBeTruthy();
       const body = JSON.parse(String(call?.[1]?.body));
-      expect(body.name).toBe("Verimsoft Bulut");
-      expect(body.slug).toBe("verimsoft-bulut");
+      expect(body.name).toBe("Örnek Bayi Bulut");
+      expect(body.slug).toBe("ornek-bulut");
     });
   });
   it("renders SLA policies and saves updated target minutes", async () => {

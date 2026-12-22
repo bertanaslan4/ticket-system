@@ -36,8 +36,8 @@ it('limits assisting dealer to internal comments and returning its solution to T
  expect(screen.getByRole('button',{name:tr('send_resolution_to_contractor')})).toBeTruthy();
 });
 it('hides company and application inputs on creation',()=>{
- setLanguage('tr');render(<NewTicket user={{org_name:'Yargıcı',program:'ushops',used:0,daily_limit:10}}/>);
- expect(screen.queryByDisplayValue('Yargıcı')).toBeNull();expect(screen.queryByDisplayValue('ushops')).toBeNull();
+ setLanguage('tr');render(<NewTicket user={{org_name:'Örnek Müşteri',program:'magazapro',used:0,daily_limit:10}}/>);
+ expect(screen.queryByDisplayValue('Örnek Müşteri')).toBeNull();expect(screen.queryByDisplayValue('magazapro')).toBeNull();
  expect(screen.getByLabelText('Başlık')).toBeTruthy();
 });
 it('removes the action form after assigning to another company and restores it on return',()=>{

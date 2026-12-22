@@ -454,7 +454,7 @@ export default {
   edit_tenant: "Çalışma Alanını Düzenle",
   tenant_name: "Firma / Çalışma Alanı Adı",
   tenant_slug: "Çalışma Alanı Kodu (Slug)",
-  tenant_slug_hint: "Yalnızca küçük harf, rakam ve tire içermelidir (örn: verimsoft-erp).",
+  tenant_slug_hint: "Yalnızca küçük harf, rakam ve tire içermelidir (örn: ornek-erp).",
   plan_tier: "Abonelik Paketi",
   plan_starter: "Başlangıç",
   plan_pro: "Profesyonel",

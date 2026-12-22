@@ -11,7 +11,7 @@ async function req(role,path,body) {
  const r=await fetch(base+'/api'+path,{headers:{Cookie:cookies[role]||'','Content-Type':'application/json'},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
  return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};
 }
-const configure=product_id=>req('admin','/admin/organizations/3',{name:'Yargıcı',kind:'customer',product_id,program:'Spoofed name',daily_limit:100,support_chain:[2,1]});
+const configure=product_id=>req('admin','/admin/organizations/3',{name:'Örnek Müşteri',kind:'customer',product_id,program:'Spoofed name',daily_limit:100,support_chain:[2,1]});
 async function create() {
  const r=await req('customer','/tickets',{title:'Product request',description:'Report by selected catalog product.',type:'Hata',severity:'s2',product_id:99999,program:'Spoofed product'});
  assert.equal(r.status,201);return r.data;
@@ -20,7 +20,7 @@ before(async()=>{
  db=await openDb({url:null,dir:':memory:'});await seed(db);
  await db.query("INSERT INTO users(org_id,name,email,password_hash,system_role) VALUES(1,'Admin','admin@test.local',$1,'super_admin')",[hashPassword('Demo2026!')]);
  app=await createApp(db);await app.listen(0,'127.0.0.1');base=await app.getUrl();
- for(const [role,email] of Object.entries({admin:'admin@test.local',customer:'musteri@yargici.demo',dealer:'bayi@verimsoft.demo',contractor:'bertan@bekatos.demo'})) cookies[role]=(await req(null,'/login',{email,password:'Demo2026!'})).cookie;
+ for(const [role,email] of Object.entries({admin:'admin@test.local',customer:'musteri@ornekmusteri.demo',dealer:'bayi@ornekbayi.demo',contractor:'bertan@bekatos.demo'})) cookies[role]=(await req(null,'/login',{email,password:'Demo2026!'})).cookie;
 });
 after(async()=>{await app?.close();});
 test('Product catalog and reports are restricted to super admins',async()=>{

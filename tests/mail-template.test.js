@@ -5,7 +5,7 @@ import { renderMail } from "../build/server/mail/render-mail.js";
 const data = {
   recipient_name: 'Ayşe <img src=x onerror="alert(1)">',
   ticket_number: "TK-0005", ticket_title: "<script>alert(1)</script>",
-  customer_name: "Yargıcı", severity: "s2", date: "09.10.2026",
+  customer_name: "Örnek Müşteri", severity: "s2", date: "09.10.2026",
   resolution: "Test edildi.\nSorun çözüldü.",
 };
 test("Local HTML escapes user content and preserves resolution line breaks", () => {
@@ -16,7 +16,7 @@ test("Local HTML escapes user content and preserves resolution line breaks", () 
   assert.ok(html.includes("Test edildi.<br>Sorun çözüldü."));
   assert.ok(text.includes(data.resolution));
   assert.ok(html.includes("Firma"));
-  assert.ok(html.includes("Yargıcı"));
+  assert.ok(html.includes("Örnek Müşteri"));
   assert.ok(html.includes("Öncelik"));
   assert.ok(!html.includes(">Program<"));
   assert.ok(!html.includes("Ciddiyet"));

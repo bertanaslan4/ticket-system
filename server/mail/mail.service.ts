@@ -34,7 +34,7 @@ export function buildMailPayload(
     template: closed
       ? process.env.MAIL_TEMPLATE_CLOSED
       : process.env.MAIL_TEMPLATE_ASSIGNED,
-    source: process.env.MAIL_API_SOURCE || "ushops",
+    source: process.env.MAIL_API_SOURCE || "bekatos",
     lang: "tr",
     reply_to: process.env.MAIL_API_REPLY_TO || "destek@bekatos.com",
     to: [recipient.email],
@@ -194,7 +194,7 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
       title: resetting
         ? "Şifre sıfırlama bağlantınız"
         : "E-posta adresinizi doğrulayın",
-      source: process.env.MAIL_API_SOURCE || "ushops",
+      source: process.env.MAIL_API_SOURCE || "bekatos",
       lang: "tr",
       reply_to: process.env.MAIL_API_REPLY_TO || "destek@bekatos.com",
       to: [user.email],

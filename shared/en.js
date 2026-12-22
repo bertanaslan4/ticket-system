@@ -455,7 +455,7 @@ storage_destination_locked:"Changing account or bucket requires migration to pre
   edit_tenant: "Edit Workspace",
   tenant_name: "Company / Workspace Name",
   tenant_slug: "Workspace Code (Slug)",
-  tenant_slug_hint: "Use only lowercase letters, numbers, and hyphens (e.g. verimsoft-erp).",
+  tenant_slug_hint: "Use only lowercase letters, numbers, and hyphens (e.g. ornek-erp).",
   plan_tier: "Subscription Plan",
   plan_starter: "Starter",
   plan_pro: "Professional",

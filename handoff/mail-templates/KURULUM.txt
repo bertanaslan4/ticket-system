@@ -17,7 +17,7 @@ resources/views/mail/support_request_closed.blade.php
 API TARAFINDA YAPILACAKLAR
 - /mail/send uç noktasındaki izin verilen template değerlerine iki anahtarı ekleyin.
 - Mevcut lisans şablonlarını ve doğrulama kurallarını koruyun.
-- source=ushops ve lang=tr için bu şablonların kullanılabilmesini sağlayın.
+- source=bekatos ve lang=tr için bu şablonların kullanılabilmesini sağlayın.
 - Sabit eşleştirme kullanın:
   support_request_assigned -> mail.support_request_assigned
   support_request_closed -> mail.support_request_closed

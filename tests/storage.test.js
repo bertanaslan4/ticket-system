@@ -45,7 +45,7 @@ before(async () => {
   await server.listen(0, "127.0.0.1");
   base = `http://127.0.0.1:${server.getHttpServer().address().port}`;
   admin = (await login("admin@test.local", "AdminTest2026!")).cookie;
-  member = (await login("musteri@yargici.demo")).cookie;
+  member = (await login("musteri@ornekmusteri.demo")).cookie;
 });
 after(async () => {
   if (server) await server.close();

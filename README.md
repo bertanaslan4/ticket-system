@@ -63,9 +63,9 @@ Demo hesapları yalnızca yerel geliştirme ve testler içindir; şifreleri herk
 
 | Rol                     | E-posta               | Kurum              |
 | ----------------------- | --------------------- | ------------------ |
-| Müşteri                 | musteri@yargici.demo  | Yargıcı            |
-| Bayi                    | bayi@verimsoft.demo   | Verimsoft / Ayşe   |
-| Bayi personeli          | mehmet@verimsoft.demo | Verimsoft / Mehmet |
+| Müşteri                 | musteri@ornekmusteri.demo  | Örnek Müşteri            |
+| Bayi                    | bayi@ornekbayi.demo   | Örnek Bayi / Ayşe   |
+| Bayi personeli          | mehmet@ornekbayi.demo | Örnek Bayi / Mehmet |
 | Ana üstlenici           | bertan@bekatos.demo   | Bekatos / Bertan   |
 | Ana üstlenici personeli | selin@bekatos.demo    | Bekatos / Selin    |
 
@@ -146,10 +146,10 @@ Yeni boş üretim veritabanına önce kurumları oluşturun: bir `contractor`, g
 
 ```sql
 INSERT INTO organizations(name,kind) VALUES ('Bekatos','contractor');
-INSERT INTO organizations(name,kind) VALUES ('Verimsoft','dealer');
+INSERT INTO organizations(name,kind) VALUES ('Örnek Bayi','dealer');
 -- Aşağıdaki bayi kimliğini gerçek kayda göre düzenleyin.
 INSERT INTO organizations(name,kind,dealer_id,program,daily_limit)
-VALUES ('Yargıcı','customer',2,'ushops',10);
+VALUES ('Örnek Müşteri','customer',2,'magazapro',10);
 ```
 
 Standart kullanıcıyı komut satırından eklemek için `NEW_USER_PASSWORD` ortam değişkenine en az 12 karakterlik parola verin, ardından `node scripts/create-user.js 3 "Ad Soyad" kullanici@firma.com` çalıştırın. Docker içinde aynı script `docker compose exec -e NEW_USER_PASSWORD app node scripts/create-user.js ...` ile çalıştırılabilir. Standart kullanıcının rolü kurum türünden gelir. Kullanıcı ve şifre yönetimi süper admin ekranında da yapılabilir. E-posta bildirimi, kullanıcı tarafından e-posta ile şifre sıfırlama ve dosya eki bu sürümün kapsamında değildir.
