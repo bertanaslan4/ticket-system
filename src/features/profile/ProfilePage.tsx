@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { api } from '../../lib/api';
 import { roles } from '../../lib/constants';
+import LegalConsentsSection from '../legal/LegalConsentsSection';
 import { tr, useLanguage } from '../../i18n/index.js';
 
 export default function ProfilePage() {
@@ -48,6 +49,7 @@ export default function ProfilePage() {
           <button className="primary" disabled={busy}>{tr(busy ? 'password_saving' : 'change_password')}</button>
         </form>
       </section>
+      <LegalConsentsSection />
     </div>
   </div>;
 }

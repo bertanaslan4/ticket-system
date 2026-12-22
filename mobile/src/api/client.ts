@@ -157,6 +157,9 @@ export const mobileApi = {
     email: string;
     password: string;
     industry_template?: string;
+    accept_terms: boolean;
+    acknowledge_kvkk: boolean;
+    marketing_consent?: boolean;
   }) {
     const res = await mobileRequest<{ ok: boolean; token?: string }>(
       "/public/signup",
@@ -177,6 +180,9 @@ export const mobileApi = {
     email: string;
     password: string;
     company_name?: string;
+    accept_terms: boolean;
+    acknowledge_kvkk: boolean;
+    marketing_consent?: boolean;
   }) {
     const res = await mobileRequest<{ ok: boolean; token?: string }>(
       "/public/join",

@@ -106,6 +106,15 @@ Tenant bağlamı olmayan işlemler filtrelenmez: giriş, oturum doğrulama, widg
 
 **Üretim veritabanı kullanıcısı:** süper kullanıcılar ve `BYPASSRLS` yetkili roller RLS'i atlar. Uygulama böyle bir kullanıcıyla bağlanırsa (PGlite, yerel veya test veritabanı) tenant istekleri otomatik oluşturulan yetkisiz `bekatos_tenant_rls` rolüne geçer. Üretimde uygulamayı şemanın sahibi olan normal bir rolle (ör. `ticket_app`) bağlayın; `FORCE ROW LEVEL SECURITY` politikaları bu sahibe de uygular. Süper kullanıcı rolü varsa ve `bekatos_tenant_rls` yoksa sunucu açılışta uyarı yazar.
 
+## Yasal metinler ve onaylar (KVKK)
+
+- Metinler `/legal/terms`, `/legal/privacy`, `/legal/kvkk`, `/legal/marketing` adreslerinde herkese açıktır. İçerik `src/features/legal/texts.ts` dosyasındadır; **yayına almadan önce hukuki incelemeden geçirilmelidir.**
+- Kayıt (`POST /api/public/signup`) ve davet koduyla katılım (`POST /api/public/join`) `accept_terms: true` ve `acknowledge_kvkk: true` olmadan `400 legal_acceptance_required` döner. `marketing_consent` isteğe bağlıdır ve varsayılan olarak işaretsizdir.
+- Her onay `user_consents` tablosunda belge sürümü, tarih, IP ve tarayıcı bilgisiyle saklanır. Pazarlama izninin geri alınması kaydı silmez, `withdrawn_at` alanını doldurur.
+- Bir metni değiştirdiğinizde `server/schema.sql` içindeki `legal_documents` eklemesine yeni bir `version` satırı ekleyin. Zorunlu bir metnin yeni sürümünü onaylamamış kullanıcılar bir sonraki girişte kapatılamayan bir onay penceresi görür (`GET /api/me` → `pending_legal`).
+- Kullanıcı onaylarını ve pazarlama iznini Profilim sayfasında görür. Yöneticiler kendi çalışma alanlarının kayıtlarını **Yasal onaylar** sayfasında (`/admin/consents`) görür.
+- Demo çalışma alanı her gece sıfırlanırken demo kullanıcılarının zorunlu onayları da yeniden yazılır.
+
 ## Bilet iş akışı
 
 - Müşteri adı, program ve bayi ilişkisi sunucudan alınır; istemci bu alanları değiştiremez.

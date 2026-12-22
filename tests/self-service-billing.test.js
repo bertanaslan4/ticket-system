@@ -24,7 +24,7 @@ test("self-service workspace signup, invite code join, free tier quotas, IAP upg
       company_name: "Nova Teknik Servis",
       admin_name: "Emre Kaya",
       email: "emre@novaservis.io",
-      password: "Password123!",
+      password: "Password123!", accept_terms: true, acknowledge_kvkk: true,
       industry_template: "field_service",
     }),
   });
@@ -58,7 +58,7 @@ test("self-service workspace signup, invite code join, free tier quotas, IAP upg
       invite_code: inviteCode,
       name: "Müşteri Bir",
       email: "m1@musteri1.com",
-      password: "Password123!",
+      password: "Password123!", accept_terms: true, acknowledge_kvkk: true,
       company_name: "Müşteri Firma 1",
     }),
   });
@@ -73,7 +73,7 @@ test("self-service workspace signup, invite code join, free tier quotas, IAP upg
       invite_code: inviteCode,
       name: "Müşteri İki",
       email: "m2@musteri2.com",
-      password: "Password123!",
+      password: "Password123!", accept_terms: true, acknowledge_kvkk: true,
       company_name: "Müşteri Firma 2",
     }),
   });
@@ -87,7 +87,7 @@ test("self-service workspace signup, invite code join, free tier quotas, IAP upg
       invite_code: inviteCode,
       name: "Müşteri Üç",
       email: "m3@musteri3.com",
-      password: "Password123!",
+      password: "Password123!", accept_terms: true, acknowledge_kvkk: true,
       company_name: "Müşteri Firma 3 Limit Aşımı",
     }),
   });

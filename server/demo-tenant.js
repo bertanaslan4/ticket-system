@@ -9,7 +9,7 @@ export const DEMO_ADMIN_EMAIL = "super@bekatos.com";
 const tenantTables = [
   "automation_logs", "automation_rules", "csat_surveys", "task_worklogs", "tasks",
   "knowledge_base", "push_outbox", "push_tokens", "iap_transactions", "mail_outbox",
-  "attachments", "events", "admin_audit",
+  "attachments", "events", "admin_audit", "user_consents",
 ];
 
 /**
@@ -107,6 +107,16 @@ export async function resetDemoTenant(db, { password, adminEmail = DEMO_ADMIN_EM
     await user(bekatos, "Selin Yılmaz", "destek@bekatos.ornek.demo");
     await user(otherCustomer, "Diğer Müşteri", "diger@musteri.ornek.demo");
     await user(otherDealer, "Diğer Bayi", "diger@bayi.ornek.demo");
+
+    // Visitors should land on the demo, not on the legal acceptance screen.
+    await tx.query(
+      `INSERT INTO user_consents(user_id, document_id)
+       SELECT u.id, d.id FROM users u
+       CROSS JOIN (SELECT DISTINCT ON (kind) id, required FROM legal_documents ORDER BY kind, published_at DESC, id DESC) d
+       WHERE u.tenant_id=$1 AND d.required
+       ON CONFLICT DO NOTHING`,
+      [t],
+    );
 
     const tickets = [
       ["Sipariş ekranında stok bilgisi güncellenmiyor", "Mağaza stokları güncellendiğinde sipariş ekranında eski stok miktarı görüntüleniyor. Sayfa yenilendiğinde sorun devam ediyor.", "Hata", "s1"],

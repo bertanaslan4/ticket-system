@@ -71,6 +71,13 @@ function RouteLoading() {
 export const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
   {
+    path: "/legal/:kind",
+    HydrateFallback: RouteLoading,
+    lazy: async () => ({
+      Component: (await import("../features/legal/LegalPage")).default,
+    }),
+  },
+  {
     element: <ProtectedRoute />,
     HydrateFallback: RouteLoading,
     children: [
@@ -177,6 +184,13 @@ export const routes: RouteObject[] = [
                 path: "admin/audit",
                 lazy: async () => ({
                   Component: (await import("../features/audit/AuditPage"))
+                    .default,
+                }),
+              },
+              {
+                path: "admin/consents",
+                lazy: async () => ({
+                  Component: (await import("../features/legal/ConsentsAdminPage"))
                     .default,
                 }),
               },

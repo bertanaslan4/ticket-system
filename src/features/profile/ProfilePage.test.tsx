@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { setLanguage } from '../../i18n/index.js';
 vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ user: { name: 'Test User', email: 'test@example.com', org_name: 'Takipsan', role: 'contractor' } }) }));
 vi.mock('../../lib/api', () => ({ api: vi.fn() }));
+vi.mock('../legal/LegalConsentsSection', () => ({ default: () => null }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 it('shows account details, validates confirmation and clears passwords after saving', async () => {
   setLanguage('tr'); render(<ProfilePage />);

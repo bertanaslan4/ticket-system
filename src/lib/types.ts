@@ -28,6 +28,16 @@ export interface User {
   program: string;
   daily_limit: number;
   used: number;
+  pending_legal?: LegalDocument[];
+}
+export interface LegalDocument {
+  id: number;
+  kind: "terms" | "privacy" | "kvkk" | "marketing";
+  version: string;
+  title: string;
+  url: string;
+  required: boolean;
+  published_at: string;
 }
 export interface Tenant {
   id: number;
