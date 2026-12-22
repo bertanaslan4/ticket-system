@@ -12,7 +12,7 @@ import { verifyTaskToken } from "../build/server/mail/mail-worker.controller.js"
 
 let db, mail;
 const user = { id: 1, name: "Test Customer", email: "customer@firma.com.tr" };
-const ticket = { id: 1, title: "Örnek istem", program: "ushops", severity: "s2" };
+const ticket = { id: 1, title: "Örnek istem", program: "magazapro", severity: "s2" };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 let originalFetch;
 let sent;

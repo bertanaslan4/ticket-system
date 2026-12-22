@@ -1,7 +1,7 @@
 {
   "title": "Destek istemi ataması · TK-0005",
   "template": "support_request_assigned",
-  "source": "ushops",
+  "source": "magazapro",
   "lang": "tr",
   "reply_to": "u-shops@takipsan.com",
   "to": [
@@ -13,7 +13,7 @@
     "ticket_id": 5,
     "ticket_number": "TK-0005",
     "ticket_title": "Sipariş ekranında kayıt güncelleme",
-    "customer_name": "Yargıcı",
+    "customer_name": "Örnek Müşteri",
     "severity": "s2",
     "resolution": "",
     "ticket_url": "",

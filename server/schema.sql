@@ -492,3 +492,9 @@ BEGIN
   EXECUTE format('GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA %I TO bekatos_tenant_rls', current_schema());
  END IF;
 END $$;
+
+-- Public live demo. A demo tenant never sends mail and blocks settings that reach outside the
+-- application (SMTP, webhooks, AI, billing, uploads); demo_locked accounts keep their advertised
+-- password and email. scripts/demo-tenant.js recreates the demo data.
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS demo_locked BOOLEAN NOT NULL DEFAULT false;

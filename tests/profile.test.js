@@ -23,14 +23,14 @@ after(async () => { await app?.close(); });
 const change = (cookie, currentPassword, newPassword = 'New2026!', confirmPassword = newPassword, extra = {}) => request('/me/password', { currentPassword, newPassword, confirmPassword, ...extra }, cookie);
 test('Password changes require authentication and validate current password, length and confirmation', async () => {
   assert.equal((await change(null, 'Demo2026!')).status, 401);
-  const cookie = await login('musteri@yargici.demo');
+  const cookie = await login('musteri@ornekmusteri.demo');
   for (const args of [['wrong'], ['Demo2026!', '1234567'], ['Demo2026!', 'New2026!', 'different'], ['Demo2026!', ' New2026!']]) {
     assert.equal((await change(cookie, ...args)).status, 400);
   }
-  await login('musteri@yargici.demo');
+  await login('musteri@ornekmusteri.demo');
 });
 test('All roles can change only their own password; other sessions expire', async () => {
-  for (const email of ['musteri@yargici.demo', 'bayi@verimsoft.demo', 'bertan@bekatos.demo', 'admin@test.local']) {
+  for (const email of ['musteri@ornekmusteri.demo', 'bayi@ornekbayi.demo', 'bertan@bekatos.demo', 'admin@test.local']) {
     const cookie = await login(email), other = await login(email);
     const beforeOther = (await db.query('SELECT password_hash FROM users WHERE id=3')).rows[0].password_hash;
     assert.equal((await change(cookie, 'Demo2026!', undefined, undefined, { userId: 3 })).status, 200);
@@ -42,7 +42,7 @@ test('All roles can change only their own password; other sessions expire', asyn
   }
 });
 test('Repeated password change requests are rate limited', async () => {
-  const cookie = await login('musteri@yargici.demo', 'New2026!');
+  const cookie = await login('musteri@ornekmusteri.demo', 'New2026!');
   let response;
   for (let i = 0; i < 11; i++) response = await change(cookie, 'incorrect');
   assert.equal(response.status, 429);

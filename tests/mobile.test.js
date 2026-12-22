@@ -39,8 +39,8 @@ after(async () => {
 
 test("Mobile login returns Bearer session token and authenticates without cookies", async () => {
   for (const [role, email] of Object.entries({
-    customer: "musteri@yargici.demo",
-    dealer: "bayi@verimsoft.demo",
+    customer: "musteri@ornekmusteri.demo",
+    dealer: "bayi@ornekbayi.demo",
     contractor: "bertan@bekatos.demo",
   })) {
     const login = await mobileReq(null, "/login", {

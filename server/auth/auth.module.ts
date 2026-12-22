@@ -5,6 +5,7 @@ import { AuthController } from "./auth.controller.js";
 import { SessionGuard } from "./session.guard.js";
 import { AdminGuard } from "./admin.guard.js";
 import { PlatformAdminGuard } from "./platform-admin.guard.js";
+import { DemoGuard } from "./demo.guard.js";
 import { TenantContextInterceptor } from "./tenant-context.interceptor.js";
 @Global()
 @Module({
@@ -14,6 +15,8 @@ import { TenantContextInterceptor } from "./tenant-context.interceptor.js";
     AdminGuard,
     PlatformAdminGuard,
     { provide: APP_GUARD, useClass: SessionGuard },
+    // Must stay after SessionGuard: it reads req.user.
+    { provide: APP_GUARD, useClass: DemoGuard },
     { provide: APP_INTERCEPTOR, useClass: TenantContextInterceptor },
   ],
   exports: [AuthService, AdminGuard, PlatformAdminGuard],

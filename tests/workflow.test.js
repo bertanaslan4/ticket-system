@@ -18,9 +18,9 @@ before(async () => {
   await server.listen(0, "127.0.0.1");
   base = `http://127.0.0.1:${server.getHttpServer().address().port}`;
   for (const [role, email] of Object.entries({
-    customer: "musteri@yargici.demo",
-    dealer: "bayi@verimsoft.demo",
-    colleague: "mehmet@verimsoft.demo",
+    customer: "musteri@ornekmusteri.demo",
+    dealer: "bayi@ornekbayi.demo",
+    colleague: "mehmet@ornekbayi.demo",
     contractor: "bertan@bekatos.demo",
     other: "diger@musteri.demo",
     otherDealer: "diger@bayi.demo",
@@ -68,8 +68,8 @@ test("Bayi iç yorumları müşteri API yanıtından çıkarılır", async () =>
     200,
   );
   const customer = await req("customer", "/tickets/1");
-  assert.equal(customer.data.customer_name, "Yargıcı");
-  assert.equal(customer.data.owner_name, "Verimsoft");
+  assert.equal(customer.data.customer_name, "Örnek Müşteri");
+  assert.equal(customer.data.owner_name, "Örnek Bayi");
   assert.ok(!JSON.stringify(customer.data).includes("Gizli teknik"));
   assert.ok(
     (await req("dealer", "/tickets/1")).data.events.some(
@@ -205,7 +205,7 @@ test("Çözüm şirket içi açıklama ile bayiye döner, bayi test onayıyla ka
   assert.equal(mails[0].payload.data.resolution,'Stok ekranı düzeltildi. Test edilerek onaylandı.');
   assert.equal(JSON.stringify(mails).includes('Gizli çözüm'),false);
   assert.equal(t.resolution.body,'Stok ekranı düzeltildi. Test edilerek onaylandı.');
-  assert.equal(t.resolution.org_name,'Verimsoft');
+  assert.equal(t.resolution.org_name,'Örnek Bayi');
   assert.ok(!JSON.stringify(t).includes('Gizli çözüm'));
   assert.ok(t.events.some(e=>e.kind==='resolution'&&e.visibility==='public'));
   assert.ok(t.events.some((e) => e.body.includes("Test edilerek")));
@@ -243,7 +243,7 @@ test("Otomatik müşteri/program alanları ve eşzamanlı günlük limit", async
   assert.equal(results.filter((r) => r.status === 429).length, 2);
   const t = results.find((r) => r.status === 201).data;
   assert.equal(t.customer_id, 3);
-  assert.equal(t.program, "ushops");
+  assert.equal(t.program, "magazapro");
   assert.equal(t.dealer_id, 2);
 });
 test("Geçersiz değerler ve farklı origin engellenir", async () => {

@@ -37,7 +37,7 @@ before(async () => {
   await server.listen(0, "127.0.0.1");
   base = `http://127.0.0.1:${server.getHttpServer().address().port}`;
   admin = (await login("admin@test.local", "AdminTest2026!")).cookie;
-  member = (await login("musteri@yargici.demo")).cookie;
+  member = (await login("musteri@ornekmusteri.demo")).cookie;
 });
 after(async () => {
   if (server) await server.close();
@@ -73,7 +73,7 @@ test("Şirket oluşturma ve bayi doğrulaması", async () => {
         name: "Yeni mağaza",
         kind: "customer",
         dealer_id: 3,
-        program: "ushops",
+        program: "magazapro",
         daily_limit: 2,
       })
     ).status,
@@ -83,7 +83,7 @@ test("Şirket oluşturma ve bayi doğrulaması", async () => {
     name: "Yeni mağaza",
     kind: "customer",
     dealer_id: 2,
-    program: "ushops",
+    program: "magazapro",
     daily_limit: 2,
   });
   assert.equal(r.status, 201);

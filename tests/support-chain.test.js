@@ -12,7 +12,7 @@ async function req(role, path, body) {
   return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};
 }
 const action = (role,id,body) => req(role,`/tickets/${id}/actions`,body);
-const configure = chain => req('admin','/admin/organizations/3',{name:'Yargıcı',kind:'customer',program:'ushops',daily_limit:100,support_chain:chain});
+const configure = chain => req('admin','/admin/organizations/3',{name:'Örnek Müşteri',kind:'customer',program:'magazapro',daily_limit:100,support_chain:chain});
 async function create(role='customer') {
   const r=await req(role,'/tickets',{title:'Dynamic chain',description:'Customer-specific support routing.',type:'Hata',severity:'s2',support_chain:[999],owner_org_id:999});
   assert.equal(r.status,201); return r.data;
@@ -21,7 +21,7 @@ before(async () => {
   db=await openDb({url:null,dir:':memory:'}); await seed(db);
   await db.query("INSERT INTO users(org_id,name,email,password_hash,system_role) VALUES(1,'Admin','admin@test.local',$1,'super_admin')",[hashPassword('Demo2026!')]);
   app=await createApp(db); await app.listen(0,'127.0.0.1'); base=await app.getUrl();
-  for(const [role,email] of Object.entries({admin:'admin@test.local',customer:'musteri@yargici.demo',a:'bayi@verimsoft.demo',colleague:'mehmet@verimsoft.demo',b:'bertan@bekatos.demo'})) cookies[role]=(await req(null,'/login',{email,password:'Demo2026!'})).cookie;
+  for(const [role,email] of Object.entries({admin:'admin@test.local',customer:'musteri@ornekmusteri.demo',a:'bayi@ornekbayi.demo',colleague:'mehmet@ornekbayi.demo',b:'bertan@bekatos.demo'})) cookies[role]=(await req(null,'/login',{email,password:'Demo2026!'})).cookie;
   for (const role of ['c','outsider']) {
     const company=await req('admin','/admin/organizations',{name:'Support '+role,kind:'support'});
     assert.equal(company.status,201);

@@ -7,6 +7,6 @@ it.each(['tr', 'en'])('does not expose demo accounts or passwords in %s', langua
   setLanguage(language); const { container } = render(<LoginForm onLogin={() => {}} busy={false} error={null} />);
   expect(container.querySelector('.demo')).toBeNull();
   expect(container.textContent).not.toContain('Demo2026!');
-  expect(container.textContent).not.toContain('musteri@yargici.demo');
+  expect(container.textContent).not.toContain('musteri@ornekmusteri.demo');
   expect(screen.getByRole('button', { name: language === 'tr' ? 'Giriş yap' : 'Sign in' })).toBeTruthy();
 });

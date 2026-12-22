@@ -12,8 +12,8 @@ const user = { id: 1, name: "Test Customer", email: "customer@example.com" };
 const ticket = {
   id: 1,
   title: "Örnek istem",
-  program: "ushops",
-  customer_name: "Yargıcı",
+  program: "magazapro",
+  customer_name: "Örnek Müşteri",
   severity: "s2",
 };
 before(async () => {
@@ -44,7 +44,7 @@ test("Payload matches the reference API and exposes only the public resolution",
     { ...ticket, internal_note: "private" },
     "Public resolution",
   );
-  assert.equal(p.data.customer_name, "Yargıcı");
+  assert.equal(p.data.customer_name, "Örnek Müşteri");
   assert.equal(p.template, "support_request_closed");
   assert.deepEqual(p.to, [user.email]);
   assert.equal(p.data.resolution, "Public resolution");

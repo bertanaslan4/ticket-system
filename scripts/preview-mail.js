@@ -5,7 +5,7 @@ import { renderMail } from "../build/server/mail/render-mail.js";
 const data = {
   recipient_name: "Ayşe Demir", ticket_number: "TK-0005",
   ticket_title: "Sipariş ekranında kayıt güncelleme",
-  customer_name: "Yargıcı", severity: "S2", date: "09.10.2026",
+  customer_name: "Örnek Müşteri", severity: "S2", date: "09.10.2026",
   resolution: "Sipariş kayıtları kontrol edildi ve güncelleme tamamlandı.\nBayi tarafından test edilerek işlemin sorunsuz çalıştığı doğrulandı.",
   ticket_url: "",
 };

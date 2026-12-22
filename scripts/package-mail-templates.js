@@ -25,12 +25,12 @@ for (const kind of ['assigned', 'closed']) {
   writeFileSync(`${root}/support_request_${kind}.blade.php`, html);
   const payload = {
     title: `${kind === 'closed' ? 'Destek isteminiz çözümlendi' : 'Destek istemi ataması'} · TK-0005`,
-    template: `support_request_${kind}`, source: 'ushops', lang: 'tr',
+    template: `support_request_${kind}`, source: 'bekatos', lang: 'tr',
     reply_to: 'destek@bekatos.com', to: ['recipient@example.com'],
     data: {
       notification_type: kind, recipient_name: kind === 'closed' ? 'Müşteri Kullanıcısı' : 'Ayşe Demir',
       ticket_id: 5, ticket_number: 'TK-0005', ticket_title: 'Sipariş ekranında kayıt güncelleme',
-      customer_name: 'Yargıcı', severity: 's2',
+      customer_name: 'Örnek Müşteri', severity: 's2',
       resolution: kind === 'closed' ? 'Güncelleme tamamlandı.\nBayi tarafından test edilerek sorunun çözüldüğü doğrulandı.' : '',
       ticket_url: '', date: '09.10.2026',
     },

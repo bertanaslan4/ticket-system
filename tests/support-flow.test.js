@@ -16,12 +16,12 @@ before(async () => {
   const other = (await db.query("INSERT INTO organizations(name,kind) VALUES('Other Contractor','contractor') RETURNING id")).rows[0];
   await db.query("INSERT INTO users(org_id,name,email,password_hash) VALUES($1,'Other','other@contractor.demo',$2)", [other.id,hashPassword('Demo2026!')]);
   app = await createApp(db); await app.listen(0,'127.0.0.1'); base = await app.getUrl();
-  for (const [role,email] of Object.entries({admin:'admin@test.local',customer:'musteri@yargici.demo',dealer:'bayi@verimsoft.demo',contractor:'bertan@bekatos.demo',other:'other@contractor.demo'}))
+  for (const [role,email] of Object.entries({admin:'admin@test.local',customer:'musteri@ornekmusteri.demo',dealer:'bayi@ornekbayi.demo',contractor:'bertan@bekatos.demo',other:'other@contractor.demo'}))
     cookies[role] = (await req(null,'/login',{email,password:'Demo2026!'})).cookie;
 });
 after(async () => { await app?.close(); });
 async function configure(flow, dealer_id=2) {
-  return req('admin','/admin/organizations/3',{name:'Yargıcı',kind:'customer',program:'ushops',daily_limit:100,dealer_id,support_flow:flow});
+  return req('admin','/admin/organizations/3',{name:'Örnek Müşteri',kind:'customer',program:'magazapro',daily_limit:100,dealer_id,support_flow:flow});
 }
 async function create() {
   const r = await req('customer','/tickets',{title:'Routing request',description:'Support workflow verification.',type:'Hata',severity:'s2',support_flow:'dealer_first',owner_org_id:2});
@@ -69,10 +69,10 @@ test('Reverse workflow hides requests until dealer assignment and returns privat
   assert.equal((await action('contractor',t.id,{action:'comment',visibility:'public',body:'Cannot act after transfer'})).status,403);
   assert.equal((await action('dealer',t.id,{action:'comment',visibility:'public',body:'Must remain private'})).status,403);
   assert.equal((await action('dealer',t.id,{action:'close',body:'Cannot close this request.'})).status,403);
-  assert.equal((await action('dealer',t.id,{action:'resolve',body:'Private Verimsoft technical solution.'})).status,200);
+  assert.equal((await action('dealer',t.id,{action:'resolve',body:'Private Örnek Bayi technical solution.'})).status,200);
   const review=(await req('customer',`/tickets/${t.id}`)).data;
   assert.equal(review.owner_org_id,1); assert.equal(review.status,'review');
-  assert.ok(!review.events.some(e=>e.body.includes('Private Verimsoft')));
+  assert.ok(!review.events.some(e=>e.body.includes('Private Örnek Bayi')));
   assert.equal((await action('contractor',t.id,{action:'close',body:'Final customer resolution.'})).status,400);
   assert.equal((await action('contractor',t.id,{action:'close',body:'Final customer resolution.',confirmed:true})).status,200);
   assert.equal((await req('customer',`/tickets/${t.id}`)).data.resolution.body,'Final customer resolution.');

@@ -41,8 +41,8 @@ before(async () => {
   base = await app.getUrl();
   for (const [role, email] of Object.entries({
     admin: "admin@bekatos.local",
-    customer: "musteri@yargici.demo",
-    dealer: "bayi@verimsoft.demo",
+    customer: "musteri@ornekmusteri.demo",
+    dealer: "bayi@ornekbayi.demo",
     contractor: "bertan@bekatos.demo",
   })) {
     cookies[role] = (

@@ -63,9 +63,9 @@ Demo hesapları yalnızca yerel geliştirme ve testler içindir; şifreleri herk
 
 | Rol                     | E-posta               | Kurum              |
 | ----------------------- | --------------------- | ------------------ |
-| Müşteri                 | musteri@yargici.demo  | Yargıcı            |
-| Bayi                    | bayi@verimsoft.demo   | Verimsoft / Ayşe   |
-| Bayi personeli          | mehmet@verimsoft.demo | Verimsoft / Mehmet |
+| Müşteri                 | musteri@ornekmusteri.demo  | Örnek Müşteri            |
+| Bayi                    | bayi@ornekbayi.demo   | Örnek Bayi / Ayşe   |
+| Bayi personeli          | mehmet@ornekbayi.demo | Örnek Bayi / Mehmet |
 | Ana üstlenici           | bertan@bekatos.demo   | Bekatos / Bertan   |
 | Ana üstlenici personeli | selin@bekatos.demo    | Bekatos / Selin    |
 
@@ -81,7 +81,13 @@ Demo hesapları yalnızca yerel geliştirme ve testler içindir; şifreleri herk
 - **Raporlar:** İstanbul saat diliminde oluşturulma tarih aralığı; müşteri, bayi, durum, ciddiyet ve bilet tipi filtreleri. Toplam/açık/kapalı sayıları, durum/ciddiyet/bayi dağılımları, kapanış olayından hesaplanan ortalama çözüm süresi ve CSV indirme. Çözüm süresi takvim saatidir, çalışma saati/SLA değildir.
 - **Yönetim geçmişi:** son 100 kullanıcı ve şirket değişikliği, işlemi yapan yönetici ve zamanı. Şifreler denetim kaydına yazılmaz. Geçmiş ilişkileri korumak için kullanıcı silmek yerine pasifleştirme kullanılır.
 
-Yeni bir ortamda ilk yöneticiyi oluşturmak için `NEW_ADMIN_PASSWORD` ortam değişkenini belirleyip `node scripts/bootstrap-admin.js` çalıştırın. Varsayılan adresi değiştirmek için `NEW_ADMIN_EMAIL` verilebilir. Aktif süper admin varsa bu betik ikinci kez hesap oluşturmaz; sonraki yönetici hesapları kullanıcı ekranından eklenir.
+Yeni bir ortamda ilk yöneticiyi oluşturmak için `NEW_ADMIN_PASSWORD` (en az 12 karakter) ve isteğe bağlı `NEW_ADMIN_EMAIL`, `NEW_ADMIN_NAME` verip `node scripts/bootstrap-admin.js` çalıştırın. Platform tenant'ında üstlenici şirket yoksa "Bekatos" adıyla oluşturulur. Aktif süper admin varsa betik ikinci hesap oluşturmaz; sonraki yönetici hesapları kullanıcı ekranından eklenir.
+
+### Canlı demo tenant'ı
+
+bekatos.com'da şifresi yayınlanan demo hesabı (`super@bekatos.com`) ayrı bir tenant'ta (`slug=demo`, `tenants.is_demo=true`) çalışır; platform verisine ve `/admin/tenants`, `/admin/storage` ekranlarına erişemez. `DEMO_PASSWORD` verip `node scripts/demo-tenant.js` çalıştırmak tenant'ı oluşturur ya da verisini başlangıç durumuna döndürür (üretimde her gece Cloud Run Job olarak çalışır). Sıfırlama yalnızca demo tenant'ın satırlarını siler; demoya geçiş yapmış platform yöneticisi silinmez, platform tenant'ına geri taşınır.
+
+Demo tenant'ında (`server/auth/demo.guard.ts`): e-posta hiç gönderilmez (kuyruğa `skipped`/`demo_address` yazılır), şifre değiştirme ve doğrulama e-postası, SMTP/webhook/widget entegrasyon ayarları, ödeme işlemleri ve dosya yükleme kapalıdır; `users.demo_locked` hesaplar yönetim ekranından düzenlenemez ve silinemez. Bilet, kullanıcı, şirket, rapor, AI ve otomasyon özellikleri normal çalışır.
 
 Şema ek alanları mevcut verileri silmeden ekler. Kurulum öncesi PostgreSQL yedeği: `backups/pre-admin-1791442269822.dump`. Testler: `pnpm test`. PostgreSQL doğrulaması izole `ticket_test_<rakamlar>` veritabanlarında yapılır; her test dosyası ayrı veritabanıyla çalıştırılmalıdır.
 
@@ -140,10 +146,10 @@ Yeni boş üretim veritabanına önce kurumları oluşturun: bir `contractor`, g
 
 ```sql
 INSERT INTO organizations(name,kind) VALUES ('Bekatos','contractor');
-INSERT INTO organizations(name,kind) VALUES ('Verimsoft','dealer');
+INSERT INTO organizations(name,kind) VALUES ('Örnek Bayi','dealer');
 -- Aşağıdaki bayi kimliğini gerçek kayda göre düzenleyin.
 INSERT INTO organizations(name,kind,dealer_id,program,daily_limit)
-VALUES ('Yargıcı','customer',2,'ushops',10);
+VALUES ('Örnek Müşteri','customer',2,'magazapro',10);
 ```
 
 Standart kullanıcıyı komut satırından eklemek için `NEW_USER_PASSWORD` ortam değişkenine en az 12 karakterlik parola verin, ardından `node scripts/create-user.js 3 "Ad Soyad" kullanici@firma.com` çalıştırın. Docker içinde aynı script `docker compose exec -e NEW_USER_PASSWORD app node scripts/create-user.js ...` ile çalıştırılabilir. Standart kullanıcının rolü kurum türünden gelir. Kullanıcı ve şifre yönetimi süper admin ekranında da yapılabilir. E-posta bildirimi, kullanıcı tarafından e-posta ile şifre sıfırlama ve dosya eki bu sürümün kapsamında değildir.
@@ -206,7 +212,7 @@ Entegrasyon U-Shops-Web master `SendLicensePastDueAdminReminders` formatını ku
 
 Mail şablon taslakları ve data alanları `server/mail/templates.json` içindedir. Şablon anahtarlarının Bekatos mail API'sinin kabul ettiği şablonlara eklenmesi ve içeriklerinin API'nin kullandığı şablon motorunda tanımlanması gerekir; yalnızca Jetmail panelinde kampanya şablonu oluşturmak yeterli değildir. Şablon motorunun değişken sözdizimine uyarlayın; kullanıcı metinlerini HTML escape ile yazdırın. Yerel `.env` içinde `MAIL_TEMPLATE_CLOSED`, `MAIL_TEMPLATE_ASSIGNED`, API bilgileri ve dışarıdan erişilebilir `MAIL_APP_URL` ayarlanıp `MAIL_ENABLED=true` yapıldıktan sonra sunucu yeniden başlatılmalıdır. Boş uygulama adresi bağlantısız payload üretir. Örnek `.env.example` hiçbir gizli anahtar içermez.
 
-`mail_outbox` kayıtları istem işlemiyle aynı veritabanı transaction'ında oluşturulur. Gönderici 15 saniyede bir çalışır; 30 saniye timeout ve en fazla 5 deneme uygular. Hata maili işlem kaydını geri almaz. `.demo`, `.local`, `.test`, `.invalid`, `.example` uzantılı demo adresleri atlanır. Gönderim kapalıysa gerçek adreslerin bildirimleri kuyrukta bekler; etkinleştirmede bunlar da işlenir. Önceden kapanmış istemlere otomatik geriye dönük mail oluşturulmaz.
+`mail_outbox` ve `auth_mail_outbox` kayıtları istem işlemiyle aynı veritabanı transaction'ında oluşturulur. Gönderim periyodik tarama yerine olay güdümlüdür: transaction commit olduktan sonra her kayıt `MAIL_DISPATCH` ayarına göre ya aynı süreçte (`inline`, geliştirme) ya da kayıt başına bir Cloud Task ile (`cloud-tasks`, production) gönderilir. Cloud Tasks görevi `POST /api/internal/mail/dispatch` uç noktasını OIDC token'ıyla çağırır; uç nokta token'ın hedef adresini ve `MAIL_TASKS_SA` servis hesabını doğrular. Her gönderimde 30 saniye timeout vardır; başarısız gönderim 503 ile yeniden denenir (60 sn'den 1 saate kadar artan bekleme, en fazla 5 deneme). Hata maili işlem kaydını geri almaz. `.demo`, `.local`, `.test`, `.invalid`, `.example` uzantılı demo adresleri atlanır. Gönderim kapalıyken oluşan bildirimler kuyrukta bekler; etkinleştirildiğinde uygulama açılışında son 24 saat içindeki bekleyen kayıtlar gönderilir, daha eskiler beklemede kalır. Önceden kapanmış istemlere otomatik geriye dönük mail oluşturulmaz.
 
 Durumlar: pending, sending, sent (API kabul etti; teslim garantisi değildir), failed, skipped. Kayıtlar pgAdmin üzerinden incelenebilir. Hata alanına servis yanıt gövdesi veya sırlar yazılmaz. Her olay/alıcı/tür için tek kayıt ve işleme kilidi kullanılır. API'ye Idempotency-Key gönderilir; API bu başlığı desteklemiyorsa ağ yanıtının kaybolduğu veya sunucunun gönderim sonrası kapandığı durumda yinelenen mail ihtimali vardır.
 
@@ -216,7 +222,7 @@ Atama ve çözüm tasarımları `server/mail/templates/support-request-assigned.
 
 Önizleme: `npm run build:server` ardından `node scripts/preview-mail.js`. Örnek çıktılar `build/mail-previews/` altında oluşturulur; bu işlem mail göndermez.
 
-Bu yerel renderer henüz uzak API gönderimine bağlanmamıştır: mevcut Bekatos API sözleşmesi `template` anahtarı bekler. Yerel HTML'i göndermek için API'nin HTML kabul eden sözleşmesi doğrulanmalı veya SMTP taşıyıcısı yapılandırılmalıdır. Şablon üretmek tek başına gerçek gönderimi etkinleştirmez.
+`MAIL_TRANSPORT=smtp` ayarlandığında bu yerel şablonlar kullanılır ve mail bir SMTP relay'i (örn. Brevo) üzerinden gönderilir; API şablon anahtarları gerekmez. E-posta doğrulama ve şifre sıfırlama mailleri `server/mail/templates/account-link.html` ile üretilir. SMTP bağlantısı her zaman TLS ister ve sertifika doğrulanır. SMTP 5xx yanıtları kalıcı hata sayılır ve tekrar denenmez; 4xx ve bağlantı hataları yeniden denenir. Her satırın `Message-ID` değeri sabittir. Gönderen alan adı için SPF, DKIM ve DMARC kayıtları tanımlanmadan gönderim yapılmamalıdır. `MAIL_TRANSPORT=api` (varsayılan) seçildiğinde eski Bekatos mail API sözleşmesi kullanılır.
 
 ### Müşteriye özel destek şirketleri
 

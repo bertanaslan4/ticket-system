@@ -64,8 +64,8 @@ before(async () => {
 
   for (const [role, email] of Object.entries({
     admin: "admin@bekatos.local", // enterprise tier
-    customer: "musteri@yargici.demo", // enterprise tier (tenant 1)
-    dealer: "bayi@verimsoft.demo",
+    customer: "musteri@ornekmusteri.demo", // enterprise tier (tenant 1)
+    dealer: "bayi@ornekbayi.demo",
     freeUser: "free@user.local", // free tier
   })) {
     cookies[role] = (

@@ -80,10 +80,10 @@ test("Every literal UI translation key has an English translation", () => {
 test("Legacy timeline is translated while comments and company names are preserved", () => {
   const event = {
     kind: "created",
-    body: "Bilet oluşturuldu ve Verimsoft havuzuna iletildi.",
+    body: "Bilet oluşturuldu ve Örnek Bayi havuzuna iletildi.",
   };
   const p = eventParts(event);
-  assert.equal(p.params.company, "Verimsoft");
+  assert.equal(p.params.company, "Örnek Bayi");
   assert.equal(p.key, "event_ticket_created");
   assert.deepEqual(
     eventParts({
@@ -126,7 +126,7 @@ test("English requests preserve ticket content and persist translatable events",
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: "musteri@yargici.demo",
+      email: "musteri@ornekmusteri.demo",
       password: "Demo2026!",
     }),
   });
@@ -156,5 +156,5 @@ test("English requests preserve ticket content and persist translatable events",
     await db.query("SELECT * FROM events WHERE ticket_id=$1", [ticket.id])
   ).rows[0];
   assert.equal(event.message_key, "event_ticket_created");
-  assert.equal(event.message_params.company, "Verimsoft");
+  assert.equal(event.message_params.company, "Örnek Bayi");
 });

@@ -35,8 +35,8 @@ before(async () => {
   base = await app.getUrl();
   for (const [role, email] of Object.entries({
     admin: "admin@bekatos.local",
-    customer: "musteri@yargici.demo",
-    dealer: "bayi@verimsoft.demo",
+    customer: "musteri@ornekmusteri.demo",
+    dealer: "bayi@ornekbayi.demo",
     contractor: "bertan@bekatos.demo",
   })) {
     cookies[role] = (
@@ -102,8 +102,8 @@ test("Complete logical isolation between Tenant 1 and Tenant 2 across all resour
   assert.equal(orgs2.length, 1);
   assert.equal(orgs2[0].name, "Acme Yazılım");
 
-  // Tenant 2 can create a product with the same name as Tenant 1 ("ushops") without conflict
-  const prodRes = await req("admin2", "/admin/products", { name: "ushops" });
+  // Tenant 2 can create a product with the same name as Tenant 1 ("magazapro") without conflict
+  const prodRes = await req("admin2", "/admin/products", { name: "magazapro" });
   assert.equal(prodRes.status, 201);
   const prod2 = prodRes.data;
 
@@ -134,7 +134,7 @@ test("Complete logical isolation between Tenant 1 and Tenant 2 across all resour
   assert.equal(
     (
       await req("admin", "/admin/organizations/3", {
-        name: "Yargıcı",
+        name: "Örnek Müşteri",
         kind: "customer",
         product_id: 1,
         daily_limit: 10,

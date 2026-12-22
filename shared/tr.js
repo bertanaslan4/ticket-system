@@ -411,6 +411,9 @@ export default {
     "Bu alan yalnızca platform yöneticileri içindir.",
   this_area_is_restricted_to_super_admins:
     "Bu alan yalnızca süper admin içindir.",
+  not_available_in_demo: "Bu işlem canlı demoda kapalıdır.",
+  file_uploads_are_disabled_in_demo: "Canlı demoda dosya yükleme kapalıdır.",
+  this_demo_account_cannot_be_changed: "Bu demo hesabı değiştirilemez.",
   company_not_found: "Şirket bulunamadı.",
   the_company_type_cannot_be_changed: "Şirket türü değiştirilemez.",
   the_daily_limit_cannot_exceed_10000: "Günlük limit en fazla 10000 olabilir.",
@@ -451,7 +454,7 @@ export default {
   edit_tenant: "Çalışma Alanını Düzenle",
   tenant_name: "Firma / Çalışma Alanı Adı",
   tenant_slug: "Çalışma Alanı Kodu (Slug)",
-  tenant_slug_hint: "Yalnızca küçük harf, rakam ve tire içermelidir (örn: verimsoft-erp).",
+  tenant_slug_hint: "Yalnızca küçük harf, rakam ve tire içermelidir (örn: ornek-erp).",
   plan_tier: "Abonelik Paketi",
   plan_starter: "Başlangıç",
   plan_pro: "Profesyonel",

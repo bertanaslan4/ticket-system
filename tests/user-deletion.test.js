@@ -14,7 +14,7 @@ before(async () => {
   await db.query("INSERT INTO users(org_id,name,email,password_hash,system_role) VALUES(1,'Admin','admin@test.local',$1,'super_admin')", [hashPassword('AdminPassword!')]);
   app = await createApp(db); await app.listen(0, '127.0.0.1'); base = await app.getUrl();
   admin = (await req(null, '/login', { email: 'admin@test.local', password: 'AdminPassword!' })).cookie;
-  customer = (await req(null, '/login', { email: 'musteri@yargici.demo', password: 'Demo2026!' })).cookie;
+  customer = (await req(null, '/login', { email: 'musteri@ornekmusteri.demo', password: 'Demo2026!' })).cookie;
 });
 after(async () => { await app?.close(); });
 test('Deletion requires super admin and protects own account', async () => {
@@ -30,8 +30,8 @@ test('Deletion hides user, revokes access, preserves history and cannot be undon
   assert.equal((await req(admin, '/admin/users/1/delete', {})).status, 200);
   assert.equal((await req(admin, '/admin/users')).data.some(u => u.id === 1), false);
   assert.equal((await req(customer, '/me')).status, 401);
-  assert.equal((await req(null, '/login', { email: 'musteri@yargici.demo', password: 'Demo2026!' })).status, 401);
-  assert.equal((await req(admin, '/admin/users/1', { name:'Restored', email:'musteri@yargici.demo', org_id:3, system_role:'member', active:true })).status, 404);
+  assert.equal((await req(null, '/login', { email: 'musteri@ornekmusteri.demo', password: 'Demo2026!' })).status, 401);
+  assert.equal((await req(admin, '/admin/users/1', { name:'Restored', email:'musteri@ornekmusteri.demo', org_id:3, system_role:'member', active:true })).status, 404);
   assert.equal((await req(admin, '/admin/users/1/delete', {})).status, 404);
   const stored = (await db.query('SELECT active,deleted_at FROM users WHERE id=1')).rows[0];
   assert.equal(stored.active, false); assert.ok(stored.deleted_at);
