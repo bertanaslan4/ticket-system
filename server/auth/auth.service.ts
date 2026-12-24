@@ -118,12 +118,12 @@ export class AuthService {
     });
     return { ok: true };
   }
-  async login(body: any): Promise<any> {
+  async login(body: any, meta: { ip?: string | null; userAgent?: string | null } = {}): Promise<any> {
     const db = this.database;
     const email = text(body.email, 3, 200).toLowerCase(),
       password = text(body.password, 1, 200);
     const found = (
-      await db.query("SELECT u.*,t.status tenant_status FROM users u JOIN tenants t ON t.id=u.tenant_id WHERE u.email=$1", [email])
+      await db.query("SELECT u.*,t.status tenant_status,t.is_demo tenant_is_demo,t.name tenant_name FROM users u JOIN tenants t ON t.id=u.tenant_id WHERE u.email=$1", [email])
     ).rows[0];
     if (
       !found ||
@@ -134,10 +134,20 @@ export class AuthService {
     if (found.tenant_status === "suspended")
       fail(403, "tenant_account_suspended");
     const token = newToken();
-    await db.query(
-      "INSERT INTO sessions VALUES($1,$2,now()+interval '8 hours')",
-      [tokenHash(token), found.id],
-    );
+    await db.transaction(async (tx) => {
+      await tx.query(
+        "INSERT INTO sessions VALUES($1,$2,now()+interval '8 hours')",
+        [tokenHash(token), found.id],
+      );
+      if (found.tenant_is_demo)
+        await this.mail.enqueuePlatformNotice(tx, found, "demo_login", {
+          workspace: found.tenant_name,
+          email: found.email,
+          role: found.system_role,
+          ip: meta.ip,
+          user_agent: meta.userAgent,
+        });
+    });
     return token;
   }
   async me(user: any): Promise<any> {

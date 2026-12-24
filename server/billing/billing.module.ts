@@ -247,6 +247,22 @@ export class BillingService {
         await tx.query(`${userSql} WHERE u.id=$1`, [createdUser.id])
       ).rows[0];
 
+      await this.mail.enqueuePlatformNotice(
+        tx,
+        { id: createdUser.id, email: userEmail },
+        "platform_signup",
+        {
+          company: companyName,
+          name: userName,
+          email: userEmail,
+          industry: industryTemplate,
+          plan: "free",
+          marketing: marketing ? "Evet" : "Hayır",
+          ip: meta.ip,
+          user_agent: meta.userAgent,
+        },
+      );
+
       await audit(tx, fullUser, "tenant_created", tenant.id, {
         name: companyName,
         slug,
@@ -372,6 +388,21 @@ export class BillingService {
       const fullUser = (
         await tx.query(`${userSql} WHERE u.id=$1`, [createdUser.id])
       ).rows[0];
+
+      await this.mail.enqueuePlatformNotice(
+        tx,
+        { id: createdUser.id, email: userEmail },
+        "platform_join",
+        {
+          workspace: tenant.name,
+          customer_company: customerOrg.name,
+          name: userName,
+          email: userEmail,
+          marketing: marketing ? "Evet" : "Hayır",
+          ip: meta.ip,
+          user_agent: meta.userAgent,
+        },
+      );
 
       // Joining customers never need to see the workspace's invite code or limits.
       const { invite_code: _hidden, ...publicTenant } = tenant;

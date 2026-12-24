@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { AuthService } from "./auth.service.js";
 import { Public } from "./public.decorator.js";
+import { requestMeta } from "../legal/consents.js";
 @Controller()
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
@@ -20,7 +21,7 @@ export class AuthController {
     @Req() req: any,
     @Res({ passthrough: true }) res: any,
   ) {
-    const token = await this.auth.login(body || {});
+    const token = await this.auth.login(body || {}, requestMeta(req));
     res.setHeader(
       "Set-Cookie",
       `session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,

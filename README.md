@@ -115,6 +115,15 @@ Tenant bağlamı olmayan işlemler filtrelenmez: giriş, oturum doğrulama, widg
 - Kullanıcı onaylarını ve pazarlama iznini Profilim sayfasında görür. Yöneticiler kendi çalışma alanlarının kayıtlarını **Yasal onaylar** sayfasında (`/admin/consents`) görür.
 - Demo çalışma alanı her gece sıfırlanırken demo kullanıcılarının zorunlu onayları da yeniden yazılır.
 
+## Ekibe kullanım bildirimleri
+
+Yeni çalışma alanı kaydı, davet koduyla katılım ve demo çalışma alanına giriş olduklarında Bekatos ekibine bilgi e-postası gider. Bildirim, işlemle aynı veritabanı işleminde `auth_mail_outbox` tablosuna yazılır (`platform_signup`, `platform_join`, `demo_login`) ve diğer hesap e-postalarıyla aynı kuyruk/dispatcher yolundan gönderilir; başarısız bir kayıt bildirim bırakmaz.
+
+- Alıcılar: `PLATFORM_NOTIFY_EMAIL` (virgülle birden fazla adres; varsayılan `destek@bekatos.com`, `off` kapatır).
+- `.demo`, `.test`, `.local`, `.invalid`, `.example` adresleri bildirim üretmez.
+- Demo girişleri aynı kullanıcı için en fazla 15 dakikada bir bildirilir.
+- SMTP aktarımında HTML yerelde üretilir; mail API aktarımı için `MAIL_TEMPLATE_PLATFORM_NOTICE` şablon anahtarı gerekir.
+
 ## Bilet iş akışı
 
 - Müşteri adı, program ve bayi ilişkisi sunucudan alınır; istemci bu alanları değiştiremez.

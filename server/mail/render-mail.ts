@@ -94,3 +94,49 @@ export function renderAuthMail(
   ].join("\n");
   return { subject: copy.heading, html, text };
 }
+
+
+export type PlatformNoticeKind = "platform_signup" | "platform_join" | "demo_login";
+export const PLATFORM_NOTICE_KINDS: readonly string[] = ["platform_signup", "platform_join", "demo_login"];
+const PLATFORM_HEADINGS: Record<PlatformNoticeKind, string> = {
+  platform_signup: "Yeni çalışma alanı kaydı",
+  platform_join: "Davet koduyla yeni katılım",
+  demo_login: "Demo hesabına giriş yapıldı",
+};
+const PLATFORM_LABELS: Record<string, string> = {
+  company: "Firma",
+  name: "Ad soyad",
+  email: "E-posta",
+  workspace: "Çalışma alanı",
+  customer_company: "Müşteri firması",
+  industry: "Sektör",
+  plan: "Plan",
+  role: "Rol",
+  marketing: "Pazarlama izni",
+  ip: "IP adresi",
+  user_agent: "Tarayıcı",
+  at: "Zaman",
+};
+
+/** Internal notice for the Bekatos team. Every value is user input, so all of it is escaped. */
+export function renderPlatformMail(kind: PlatformNoticeKind, data: Record<string, unknown>) {
+  const heading = PLATFORM_HEADINGS[kind];
+  if (!heading) throw new Error("Unknown mail template");
+  const rows = Object.keys(PLATFORM_LABELS)
+    .filter((key) => data[key] !== undefined && data[key] !== null && data[key] !== "")
+    .map((key) => [PLATFORM_LABELS[key], String(data[key])] as const);
+  const html =
+    '<!doctype html><html lang="tr"><body style="margin:0;padding:24px;background:#f5f7f8;font-family:Arial,Helvetica,sans-serif;color:#1e293b">' +
+    '<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e9eb;border-radius:8px;padding:24px">' +
+    '<h1 style="font-size:20px;margin:0 0 16px">' + escapeHtml(heading) + "</h1>" +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px">' +
+    rows.map(([label, value]) =>
+      '<tr><td style="padding:6px 12px 6px 0;color:#64748b;white-space:nowrap;vertical-align:top">' + escapeHtml(label) +
+      '</td><td style="padding:6px 0">' + escapeHtml(value) + "</td></tr>").join("") +
+    "</table>" +
+    '<p style="margin:20px 0 0;font-size:12px;color:#64748b">Bu bildirim ticket.bekatos.com tarafından otomatik gönderildi.</p>' +
+    "</div></body></html>";
+  const text = [heading, "", ...rows.map(([label, value]) => label + ": " + value), "", "ticket.bekatos.com"].join("\n");
+  const who = String(data.company || data.workspace || data.email || "");
+  return { subject: (heading + (who ? " · " + who : "")).replace(/[\r\n]/g, " ").slice(0, 200), html, text };
+}

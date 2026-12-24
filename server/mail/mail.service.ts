@@ -20,6 +20,7 @@ import {
   smtpConfigured,
   smtpFailure,
 } from "./smtp-transport.js";
+import { PLATFORM_NOTICE_KINDS, type PlatformNoticeKind } from "./render-mail.js";
 
 export function buildMailPayload(
   kind: string,
@@ -109,6 +110,7 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
     this.smtpInstance?.close?.();
   }
   authTemplate(kind: string) {
+    if (PLATFORM_NOTICE_KINDS.includes(kind)) return process.env.MAIL_TEMPLATE_PLATFORM_NOTICE;
     return kind === "password_reset"
       ? process.env.MAIL_TEMPLATE_PASSWORD_RESET
       : process.env.MAIL_TEMPLATE_VERIFY_EMAIL;
@@ -216,6 +218,41 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
       ],
     );
     if (!demo) this.scheduleDispatch(tx, { table: "auth_mail_outbox", id: rows[0].id });
+  }
+  /**
+   * Tells the Bekatos team that someone started using the product (new workspace, invite join,
+   * demo login). Written in the caller's transaction, so a failed signup leaves no notice, and
+   * delivered through the same outbox → dispatcher path as account mail.
+   */
+  async enqueuePlatformNotice(
+    tx: any,
+    user: { id: number; email: string },
+    kind: PlatformNoticeKind,
+    data: Record<string, unknown>,
+  ) {
+    const to = platformNoticeRecipients();
+    if (!to.length) return;
+    // Placeholder and test addresses are noise for the team.
+    if (/@[^@]+\.(?:demo|local|test|invalid|example)$/i.test(user.email)) return;
+    if (kind === "demo_login") {
+      // A demo visitor often signs in several times in a row: one notice per quarter hour.
+      const recent = await tx.query(
+        "SELECT 1 FROM auth_mail_outbox WHERE user_id=$1 AND kind='demo_login' AND created_at > now() - interval '15 minutes' LIMIT 1",
+        [user.id],
+      );
+      if (recent.rows.length) return;
+    }
+    const payload = {
+      source: process.env.MAIL_API_SOURCE || "bekatos",
+      lang: "tr",
+      to,
+      data: { notification_type: kind, ...data, at: new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) },
+    };
+    const { rows } = await tx.query(
+      "INSERT INTO auth_mail_outbox(user_id,kind,payload,status) VALUES($1,$2,$3,'pending') RETURNING id",
+      [user.id, kind, JSON.stringify(payload)],
+    );
+    this.scheduleDispatch(tx, { table: "auth_mail_outbox", id: rows[0].id });
   }
   async enqueue(
     tx: any,
@@ -433,4 +470,11 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
   processAuthBatch() {
     return this.processDue("auth_mail_outbox");
   }
+}
+
+/** PLATFORM_NOTIFY_EMAIL: comma separated; "off" disables. Defaults to destek@bekatos.com. */
+export function platformNoticeRecipients(env = process.env): string[] {
+  const raw = env.PLATFORM_NOTIFY_EMAIL ?? "destek@bekatos.com";
+  if (/^\s*(off|false|none|0)?\s*$/i.test(raw)) return [];
+  return raw.split(",").map((s) => s.trim()).filter((s) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s));
 }

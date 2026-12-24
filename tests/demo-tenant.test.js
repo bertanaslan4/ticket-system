@@ -100,11 +100,17 @@ test("Demo never sends mail, even to real addresses", async () => {
   await call(null, "/public/forgot-password", { email: "super@bekatos.com" });
   await call(null, "/public/forgot-password", { email: "visitor@gmail.com" });
   const rows = (await db.query(
-    "SELECT m.status, m.last_error FROM auth_mail_outbox m JOIN users u ON u.id=m.user_id WHERE u.tenant_id=$1",
+    "SELECT m.status, m.last_error FROM auth_mail_outbox m JOIN users u ON u.id=m.user_id WHERE u.tenant_id=$1 AND m.kind IN ('password_reset','email_verify')",
     [demoTenantId],
   )).rows;
   assert.ok(rows.length >= 2);
   for (const r of rows) assert.deepEqual(r, { status: "skipped", last_error: "demo_address" });
+  // The only mail a demo visit causes is the internal notice to the Bekatos team.
+  const notices = (await db.query(
+    "SELECT m.payload FROM auth_mail_outbox m JOIN users u ON u.id=m.user_id WHERE u.tenant_id=$1 AND m.kind='demo_login'",
+    [demoTenantId],
+  )).rows;
+  for (const r of notices) assert.deepEqual(r.payload.to, ["destek@bekatos.com"]);
 });
 
 test("Demo still supports normal work (tickets, AI, automations)", async () => {
