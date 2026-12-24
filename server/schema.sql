@@ -548,3 +548,15 @@ DO $$ BEGIN
   EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE user_consents_id_seq TO bekatos_tenant_rls');
  END IF;
 END $$;
+
+-- Platform notices to the Bekatos team (new workspace, invite join, demo login) use the auth outbox.
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname='auth_mail_outbox_kind_check' AND pg_get_constraintdef(oid) LIKE '%demo_login%'
+  ) THEN
+    ALTER TABLE auth_mail_outbox DROP CONSTRAINT IF EXISTS auth_mail_outbox_kind_check;
+    ALTER TABLE auth_mail_outbox ADD CONSTRAINT auth_mail_outbox_kind_check
+      CHECK (kind IN ('password_reset','email_verify','platform_signup','platform_join','demo_login'));
+  END IF;
+END $$;

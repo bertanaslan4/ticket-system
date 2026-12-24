@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { renderAuthMail, renderMail } from "./render-mail.js";
+import { renderAuthMail, renderMail, renderPlatformMail, PLATFORM_NOTICE_KINDS, type PlatformNoticeKind } from "./render-mail.js";
 import type { OutboxTable } from "./mail-dispatcher.js";
 
 export type MailTransportKind = "api" | "smtp";
@@ -49,9 +49,11 @@ export function buildSmtpMessage(
   const payload = row.payload || {};
   const data = payload.data || {};
   const rendered =
-    table === "auth_mail_outbox"
-      ? renderAuthMail(row.kind as "password_reset" | "email_verify", data)
-      : renderMail(row.kind === "closed" ? "closed" : "assigned", data);
+    table !== "auth_mail_outbox"
+      ? renderMail(row.kind === "closed" ? "closed" : "assigned", data)
+      : PLATFORM_NOTICE_KINDS.includes(row.kind)
+        ? renderPlatformMail(row.kind as PlatformNoticeKind, data)
+        : renderAuthMail(row.kind as "password_reset" | "email_verify", data);
   const from = env.MAIL_FROM!;
   const idempotency = table === "auth_mail_outbox" ? `auth-${row.id}` : String(row.id);
   return {
